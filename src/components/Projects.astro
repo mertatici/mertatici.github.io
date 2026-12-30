@@ -27,16 +27,32 @@ const t = content[lang].projects;
           <ul class="proj-card__tags" role="list">
             {item.highlights.map((h) => <li>{h}</li>)}
           </ul>
-          <button
-            type="button"
-            class="proj-card__btn"
-            data-proj-open={idx}
-          >
-            {t.readMore} →
-          </button>
+          <div class="proj-card__actions">
+            {item.docs.map((doc) => (
+              <a
+                class="proj-doc-btn"
+                href={doc.href}
+                target="_blank"
+                rel="noopener"
+              >
+                <span aria-hidden="true">📄</span> {doc.label} ↗
+              </a>
+            ))}
+            <button
+              type="button"
+              class="proj-card__btn"
+              data-proj-open={idx}
+            >
+              {t.readMore} →
+            </button>
+          </div>
         </li>
       ))}
     </ul>
+
+    <p class="projects__ethics" data-reveal>
+      <span>⚠</span> {t.ethicsNotice}
+    </p>
   </div>
 
   <dialog class="proj-dlg" aria-labelledby="proj-dlg-title" data-proj-dlg>
@@ -50,6 +66,8 @@ const t = content[lang].projects;
         <button type="button" class="proj-dlg__close" aria-label="Close" data-proj-close>×</button>
       </div>
       <div class="proj-dlg__body" data-proj-body></div>
+      <div class="proj-dlg__docs" data-proj-docs></div>
+      <p class="proj-dlg__ethics">{t.ethicsNotice}</p>
     </div>
   </dialog>
 
@@ -137,22 +155,61 @@ const t = content[lang].projects;
     color: var(--paper);
     background: rgba(255, 255, 255, 0.03);
   }
+
+  .proj-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+  .proj-doc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.55rem 1.05rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--ink);
+    border: 1px solid var(--accent);
+    font: 700 0.82rem/1 var(--sans);
+    text-decoration: none;
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+  }
+  .proj-doc-btn:hover {
+    background: var(--paper);
+    border-color: var(--paper);
+    transform: translateY(-1px);
+  }
   .proj-card__btn {
-    align-self: flex-start;
     background: transparent;
-    border: 1px solid rgba(224, 122, 79, 0.5);
+    border: 1px solid var(--line);
     color: var(--text);
     border-radius: 999px;
-    padding: 0.55rem 1.1rem;
-    font: 600 0.86rem/1 var(--sans);
+    padding: 0.55rem 1rem;
+    font: 600 0.82rem/1 var(--sans);
     cursor: pointer;
     transition: background 0.2s, color 0.2s, border-color 0.2s;
   }
   .proj-card__btn:hover {
-    background: var(--accent);
-    color: var(--ink);
     border-color: var(--accent);
+    color: var(--paper);
   }
+
+  .projects__ethics {
+    margin: 1.5rem 0 0;
+    padding: 0.85rem 1.15rem;
+    border-radius: 12px;
+    border: 1px solid rgba(224, 122, 79, 0.32);
+    background: rgba(224, 122, 79, 0.08);
+    color: var(--paper);
+    font-size: 0.86rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .projects__ethics span { color: var(--accent); font-size: 1rem; }
 
   .proj-dlg {
     border: 0;
@@ -223,6 +280,32 @@ const t = content[lang].projects;
   .proj-dlg__body :global(li) {
     color: var(--text);
   }
+  .proj-dlg__docs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.4rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--line);
+  }
+  .proj-dlg__docs :global(a) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.6rem 1.1rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--ink);
+    font: 700 0.85rem/1 var(--sans);
+    text-decoration: none;
+  }
+  .proj-dlg__docs :global(a:hover) { background: var(--paper); }
+  .proj-dlg__ethics {
+    margin: 1rem 0 0;
+    font-size: 0.8rem;
+    font-style: italic;
+    color: #ffa985;
+  }
 
   @media (max-width: 820px) {
     .proj-grid { grid-template-columns: 1fr; }
@@ -239,12 +322,14 @@ const t = content[lang].projects;
       title: string;
       details: string[];
       bullets: string[];
+      docs: { label: string; href: string }[];
     }[];
 
     const badgeEl = dlg.querySelector<HTMLElement>('[data-proj-badge]')!;
     const titleEl = dlg.querySelector<HTMLElement>('[data-proj-title]')!;
     const metaEl = dlg.querySelector<HTMLElement>('[data-proj-meta]')!;
     const bodyEl = dlg.querySelector<HTMLElement>('[data-proj-body]')!;
+    const docsEl = dlg.querySelector<HTMLElement>('[data-proj-docs]')!;
 
     document.querySelectorAll<HTMLButtonElement>('[data-proj-open]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -268,6 +353,15 @@ const t = content[lang].projects;
           });
           bodyEl.appendChild(ul);
         }
+        docsEl.innerHTML = '';
+        item.docs?.forEach((doc) => {
+          const a = document.createElement('a');
+          a.href = doc.href;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.textContent = `📄 ${doc.label} ↗`;
+          docsEl.appendChild(a);
+        });
         dlg.showModal();
       });
     });

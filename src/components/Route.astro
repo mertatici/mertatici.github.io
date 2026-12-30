@@ -1,10 +1,13 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import { content, type Lang } from '../i18n/content';
 import { photo } from '../i18n/photos';
 interface Props { lang: Lang }
-const t = content[Astro.props.lang].route;
-const stopPhotos = ['parrot-boat', 'mert-suit', 'mert-mountain', 'mert-stage'];
+const { lang } = Astro.props;
+const t = content[lang].route;
+const stopPhotos = ['parrot-boat', 'mert-suit', 'sosyal-sorumluluk-vefa', 'mert-stage'];
+const vefaFull = (await getImage({ src: photo('sosyal-sorumluluk-vefa'), width: 1400, format: 'webp' })).src;
+const zoomLabel = lang === 'tr' ? 'Haberi büyüt ↗' : 'Zoom clipping ↗';
 ---
 <section class="section route" id="route">
   <div class="wrap">
@@ -14,22 +17,47 @@ const stopPhotos = ['parrot-boat', 'mert-suit', 'mert-mountain', 'mert-stage'];
     </div>
     <ol class="stops" role="list">
       <span class="stops__line" aria-hidden="true"><span data-route-line></span></span>
-      {t.stops.map((s, i) => (
-        <li class="stop" data-reveal>
-          <div class="stop__dot" aria-hidden="true">{String(i + 1).padStart(2, '0')}</div>
-          <div class="stop__body">
-            <p class="label">{s.when}</p>
-            <h3 class="h-md">{s.role}</h3>
-            <p class="stop__where">{s.where}</p>
-            <ul>{s.points.map((pt) => <li>{pt}</li>)}</ul>
-          </div>
-          <div class="stop__img">
-            <Image src={photo(stopPhotos[i])} alt="" widths={[240, 420]} sizes="(max-width: 760px) 40vw, 14rem" />
-          </div>
-        </li>
-      ))}
+      {t.stops.map((s, i) => {
+        const isVefa = stopPhotos[i] === 'sosyal-sorumluluk-vefa';
+        return (
+          <li class="stop" data-reveal>
+            <div class="stop__dot" aria-hidden="true">{String(i + 1).padStart(2, '0')}</div>
+            <div class="stop__body">
+              <p class="label">{s.when}</p>
+              <h3 class="h-md">{s.role}</h3>
+              <p class="stop__where">{s.where}</p>
+              <ul>{s.points.map((pt) => <li>{pt}</li>)}</ul>
+            </div>
+            {isVefa ? (
+              <button
+                type="button"
+                class="stop__img stop__img--clipping"
+                data-vefa-open={vefaFull}
+                aria-label={zoomLabel}
+              >
+                <Image
+                  src={photo('sosyal-sorumluluk-vefa')}
+                  alt="Gençlerden Gümüşhaneli Teyzeye Vefa Ziyareti - Sosyal Sorumluluk Projesi"
+                  widths={[320, 560]}
+                  sizes="(max-width: 760px) 68vw, 15.5rem"
+                />
+                <span class="stop__zoom">{zoomLabel}</span>
+              </button>
+            ) : (
+              <div class="stop__img">
+                <Image src={photo(stopPhotos[i])} alt="" widths={[240, 420]} sizes="(max-width: 760px) 40vw, 14rem" />
+              </div>
+            )}
+          </li>
+        );
+      })}
     </ol>
   </div>
+
+  <dialog class="vefa-dlg" aria-label="Sosyal Sorumluluk Projesi" data-vefa-dlg>
+    <button type="button" class="vefa-dlg__close" aria-label="Close" data-vefa-close>×</button>
+    <img alt="Gençlerden Gümüşhaneli Teyzeye Vefa Ziyareti" data-vefa-img />
+  </dialog>
 </section>
 
 <style>
@@ -37,15 +65,97 @@ const stopPhotos = ['parrot-boat', 'mert-suit', 'mert-mountain', 'mert-stage'];
   .stops { list-style: none; margin: clamp(3rem, 7vw, 5rem) 0 0; padding: 0; position: relative; display: grid; gap: clamp(2.5rem, 6vw, 4rem); }
   .stops__line { position: absolute; left: 1.5rem; top: 0.5rem; bottom: 0.5rem; width: 2px; background: repeating-linear-gradient(to bottom, var(--line) 0 8px, transparent 8px 16px); }
   .stops__line span { position: absolute; inset: 0 0 auto 0; height: 0%; background: var(--accent); }
-  .stop { display: grid; grid-template-columns: 3rem 1fr 14rem; gap: clamp(1.25rem, 4vw, 3rem); align-items: start; position: relative; }
+  .stop { display: grid; grid-template-columns: 3rem 1fr 15rem; gap: clamp(1.25rem, 4vw, 3rem); align-items: start; position: relative; }
   .stop__dot { width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 0.85rem; position: relative; z-index: 1; }
   .stop__body .label { margin: 0.4rem 0 0.4rem; }
   .stop__where { color: var(--sea); margin: 0.35rem 0 0.8rem; font-weight: 600; }
   .stop__body ul { margin: 0; padding-left: 1.1rem; color: var(--muted); display: grid; gap: 0.35rem; }
   .stop__img { border-radius: 12px; overflow: hidden; aspect-ratio: 4/5; }
   .stop__img img { width: 100%; height: 100%; object-fit: cover; }
+  .stop__img--clipping {
+    padding: 0;
+    border: 1px solid rgba(224, 122, 79, 0.45);
+    background: #efe6d5;
+    aspect-ratio: auto;
+    position: relative;
+    cursor: pointer;
+    box-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.75);
+    transition: transform 0.25s ease, border-color 0.25s ease;
+  }
+  .stop__img--clipping:hover {
+    transform: translateY(-3px) scale(1.02);
+    border-color: var(--accent);
+  }
+  .stop__img--clipping img {
+    object-fit: contain;
+    height: auto;
+  }
+  .stop__zoom {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    padding: 0.28rem 0.62rem;
+    border-radius: 999px;
+    background: rgba(20, 32, 31, 0.88);
+    color: var(--text);
+    font: 700 0.7rem/1 var(--sans);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .stop__img--clipping:hover .stop__zoom {
+    background: var(--accent);
+    color: var(--ink);
+    border-color: var(--accent);
+  }
+
+  .vefa-dlg {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    max-width: 94vw;
+    max-height: 94vh;
+  }
+  .vefa-dlg::backdrop {
+    background: rgba(10, 16, 15, 0.92);
+    backdrop-filter: blur(6px);
+  }
+  .vefa-dlg img {
+    max-width: 92vw;
+    max-height: 90vh;
+    border-radius: 10px;
+    margin: auto;
+    box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9);
+  }
+  .vefa-dlg__close {
+    position: fixed;
+    top: 1rem;
+    right: 1.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
+  .vefa-dlg__close:hover { background: var(--accent); color: var(--ink); }
+
   @media (max-width: 760px) {
     .stop { grid-template-columns: 3rem 1fr; }
-    .stop__img { grid-column: 2; width: 60%; }
+    .stop__img { grid-column: 2; width: 68%; }
   }
 </style>
+
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('[data-vefa-dlg]');
+  const btn = document.querySelector<HTMLButtonElement>('[data-vefa-open]');
+  if (dlg && btn) {
+    const img = dlg.querySelector<HTMLImageElement>('[data-vefa-img]')!;
+    btn.addEventListener('click', () => {
+      img.src = btn.dataset.vefaOpen ?? '';
+      dlg.showModal();
+    });
+    dlg.querySelector('[data-vefa-close]')?.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  }
+</script>

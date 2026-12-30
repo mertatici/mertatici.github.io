@@ -7,8 +7,9 @@ const t = content[lang];
 const year = new Date().getFullYear();
 ---
 <footer class="foot" id="contact">
-  <div class="wrap">
-    <p class="label label--accent">{t.nav.contact}</p>
+  <div class="foot__glow" aria-hidden="true"></div>
+  <div class="wrap foot__inner">
+    <p class="label foot__kicker">✦ {t.nav.contact}</p>
     <h2 class="h-lg foot__lead" data-reveal>{t.footer.lead}</h2>
 
     <div class="contact-cards" data-reveal>
@@ -104,57 +105,106 @@ const year = new Date().getFullYear();
 </script>
 
 <style>
-  .foot { background: var(--bg-2); padding-block: clamp(4.5rem, 10vw, 8rem) 2rem; border-top: 1px solid var(--line); overflow-x: clip; }
-  .foot__lead { max-width: 16ch; margin-top: 1rem; }
+  /* Bright, warm sunlit Contact section */
+  .foot {
+    position: relative;
+    background:
+      radial-gradient(circle at 14% 18%, rgba(255, 166, 115, 0.34), transparent 46%),
+      radial-gradient(circle at 86% 24%, rgba(111, 168, 160, 0.25), transparent 48%),
+      linear-gradient(160deg, #fcf8f0 0%, #f3eadb 54%, #e9dcc6 100%);
+    color: var(--ink);
+    padding-block: clamp(4.75rem, 10vw, 8.25rem) 2.25rem;
+    border-top: 4px solid var(--accent);
+    overflow-x: clip;
+  }
+  .foot__inner { position: relative; z-index: 1; }
+  .foot__kicker {
+    color: #b84c22;
+    font-weight: 800;
+  }
+  .foot__lead {
+    max-width: 17ch;
+    margin-top: 0.9rem;
+    color: #14201f;
+  }
 
   .contact-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 21rem));
-    gap: 1rem;
-    margin-top: 2.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(245px, 21.5rem));
+    gap: 1.05rem;
+    margin-top: 2.35rem;
   }
   .contact-card {
     display: flex;
     align-items: center;
     gap: 0.9rem;
-    padding: 1rem 1.25rem;
+    padding: 1.08rem 1.3rem;
     border-radius: 16px;
-    border: 1px solid var(--line);
-    background: var(--bg);
+    border: 1.5px solid rgba(20, 32, 31, 0.14);
+    background: #ffffff;
     text-decoration: none;
-    color: var(--text);
-    transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
+    color: #14201f;
+    box-shadow: 0 16px 34px -18px rgba(20, 32, 31, 0.22);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
   }
   .contact-card--mail {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--ink);
+    background: linear-gradient(135deg, #e97c4e 0%, #d45e30 100%);
+    border-color: #d45e30;
+    color: #ffffff;
+    box-shadow: 0 18px 36px -14px rgba(212, 94, 48, 0.55);
   }
   .contact-card--mail:hover {
-    background: var(--paper);
-    border-color: var(--paper);
-    transform: translateY(-3px);
+    background: linear-gradient(135deg, #f28a5d 0%, #df6838 100%);
+    transform: translateY(-4px);
+    box-shadow: 0 22px 42px -12px rgba(212, 94, 48, 0.72);
   }
-  .contact-card--ig:hover,
-  .contact-card--cv:hover {
+  .contact-card--ig {
+    background: #14201f;
+    border-color: #14201f;
+    color: #faf6ee;
+    box-shadow: 0 18px 36px -16px rgba(20, 32, 31, 0.45);
+  }
+  .contact-card--ig:hover {
+    background: #1e312f;
     border-color: var(--accent);
-    background: rgba(224, 122, 79, 0.14);
-    transform: translateY(-3px);
+    transform: translateY(-4px);
+  }
+  .contact-card--cv {
+    background: #fffcf6;
+    border-color: #d6c5a9;
+    color: #14201f;
+  }
+  .contact-card--cv:hover {
+    border-color: #d45e30;
+    background: #ffffff;
+    transform: translateY(-4px);
+    box-shadow: 0 20px 38px -16px rgba(212, 94, 48, 0.32);
   }
   .contact-card__icon {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.6rem;
+    height: 2.6rem;
     border-radius: 50%;
     display: grid;
     place-items: center;
     font-size: 1.15rem;
     flex-shrink: 0;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(20, 32, 31, 0.07);
+    border: 1px solid rgba(20, 32, 31, 0.14);
   }
   .contact-card--mail .contact-card__icon {
-    background: rgba(29, 36, 34, 0.12);
-    border-color: rgba(29, 36, 34, 0.22);
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.38);
+    color: #ffffff;
+  }
+  .contact-card--ig .contact-card__icon {
+    background: rgba(224, 122, 79, 0.2);
+    border-color: rgba(224, 122, 79, 0.45);
+    color: #ffb18e;
+  }
+  .contact-card--cv .contact-card__icon {
+    background: rgba(224, 122, 79, 0.14);
+    border-color: rgba(224, 122, 79, 0.35);
+    color: #b84c22;
   }
   .contact-card__body {
     display: grid;
@@ -163,32 +213,77 @@ const year = new Date().getFullYear();
     min-width: 0;
   }
   .contact-card__body strong {
-    font-size: 1rem;
+    font-size: 1.02rem;
     font-weight: 700;
     line-height: 1.2;
   }
   .contact-card__body small {
     font-size: 0.8rem;
-    opacity: 0.82;
+    opacity: 0.86;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .contact-card__arrow {
-    font-size: 1.05rem;
-    font-weight: 700;
-    opacity: 0.8;
+    font-size: 0.98rem;
+    font-weight: 800;
+    opacity: 0.9;
   }
 
-  .foot__grid { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: clamp(3.5rem, 8vw, 6rem); padding-top: 2rem; border-top: 1px solid var(--line); }
-  .foot__grid .label { margin: 0 0 0.6rem; }
-  .foot__big { font-family: var(--serif); font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem); text-decoration: none; overflow-wrap: anywhere; }
-  .foot__big:hover { color: var(--accent); }
-  .foot__list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
-  .foot__list a { text-decoration: none; }
-  .foot__list a:hover { color: var(--accent); }
+  .foot__grid {
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    margin-top: clamp(3.5rem, 8vw, 5.5rem);
+    padding-top: 2rem;
+    border-top: 1px solid rgba(20, 32, 31, 0.16);
+  }
+  .foot__grid .label {
+    margin: 0 0 0.6rem;
+    color: #7d4a32;
+  }
+  .foot__big {
+    font-family: var(--serif);
+    font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
+    text-decoration: none;
+    color: #14201f;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  .foot__big:hover { color: #c95224; }
+  .foot__list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.38rem; font-weight: 600; }
+  .foot__list a { text-decoration: none; color: #1d2927; }
+  .foot__list a:hover { color: #c95224; }
   .foot__top { align-self: end; justify-self: start; }
-  .foot__top a { text-decoration: none; font-weight: 600; }
-  .foot__name { font-size: clamp(3.5rem, 17vw, 15rem); line-height: 0.85; margin: clamp(3rem, 8vw, 5rem) 0 0; letter-spacing: -0.04em; color: var(--paper); opacity: 0.9; white-space: nowrap; }
-  .foot__base { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; font-size: 0.8rem; color: var(--muted); }
+  .foot__top a {
+    text-decoration: none;
+    font-weight: 700;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    border: 1px solid rgba(20, 32, 31, 0.22);
+    background: rgba(255, 255, 255, 0.55);
+  }
+  .foot__top a:hover {
+    background: #14201f;
+    color: #faf6ee;
+  }
+  .foot__name {
+    font-size: clamp(3.5rem, 17vw, 15rem);
+    line-height: 0.85;
+    margin: clamp(3rem, 8vw, 4.75rem) 0 0;
+    letter-spacing: -0.04em;
+    color: #14201f;
+    opacity: 0.12;
+    white-space: nowrap;
+  }
+  .foot__base {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 1.25rem;
+    font-size: 0.82rem;
+    color: #55615e;
+    font-weight: 600;
+  }
 </style>

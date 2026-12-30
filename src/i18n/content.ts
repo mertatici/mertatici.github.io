@@ -162,10 +162,13 @@ const en = {
         ],
       },
       {
-        when: 'Ongoing',
-        where: 'Community',
+        when: 'December 2026 · Ongoing',
+        where: 'Gümüşhane · Community',
         role: 'Social responsibility projects',
-        points: ['Volunteer work in community and social responsibility projects.'],
+        points: [
+          'Visited elderly residents living alone in Gümüşhane — helping with home care, brewing tea and sharing intergenerational stories.',
+          'Active volunteer work in student-led community solidarity initiatives.',
+        ],
       },
       {
         when: 'Ongoing',
@@ -183,6 +186,7 @@ const en = {
     title: 'Sample tour plans & cultural studies',
     lead: 'Bridging tour operations and academic research: group package tour costing, intangible cultural heritage fieldwork and museum studies.',
     readMore: 'Inspect study brief',
+    ethicsNotice: '© Mustafa Mert Atıcı — Unauthorized sharing or use of these presentations and studies is unethical.',
     items: [
       {
         badge: 'Tour Operations · 40 PAX',
@@ -190,8 +194,12 @@ const en = {
         title: 'South America Special Group Package Tour & Cost Analysis',
         summary: 'End-to-end operational design and financial pricing for a 40-guest full-board cultural & gastronomy tour across Rio de Janeiro, Iguazú Falls and Buenos Aires.',
         highlights: ['THY + 3 Regional Flights', '5★ Hotels & 12 Meals', '34 PAX Break-Even Analysis'],
+        docs: [
+          { label: 'Presentation (PDF)', href: '/calismalar/guney-amerika-sunum.pdf' },
+          { label: 'Detailed Report (PDF)', href: '/calismalar/guney-amerika-rapor.pdf' },
+        ],
         details: [
-          'Designed under the Tour Planning & Management curriculum at Gümüşhane University, this project structures a high-comfort 7-day / 6-night closed-group itinerary uniting Rio de Janeiro, both Brazilian and Argentine sides of Iguazú National Park, and Buenos Aires.',
+          'This study structures a high-comfort 7-day / 6-night closed-group itinerary uniting Rio de Janeiro, both Brazilian and Argentine sides of Iguazú National Park, and Buenos Aires.',
           'To prevent long-haul fatigue across South America, the operation combines Turkish Airlines intercontinental group flights with 3 domestic flights (GRU–GIG, GIG–IGU, IGR–AEP), a dedicated 46+1 VIP coach, and dual-tier guiding (Turkish tour leader + licensed local guides).',
         ],
         bullets: [
@@ -206,8 +214,11 @@ const en = {
         title: 'Impacts of Artificial Intelligence on Tourism Guidance Students',
         summary: 'A mixed-methods academic research design investigating how generative AI shapes language practice, critical thinking and study habits in tourism education.',
         highlights: ['100–150 Student Survey', 'Semi-Structured Interviews', 'Ethics & Critical Thinking'],
+        docs: [
+          { label: 'Research Proposal (PDF)', href: '/calismalar/yapay-zeka-arastirma.pdf' },
+        ],
         details: [
-          'Prepared for the Research Techniques course at Gümüşhane University, this study addresses both sides of generative AI adoption in Tourism Guidance education: time efficiency and foreign language support versus over-reliance and reduced critical synthesis.',
+          'This research proposal addresses both sides of generative AI adoption in Tourism Guidance education: time efficiency and foreign language support versus over-reliance and reduced critical synthesis.',
         ],
         bullets: [
           'Quantitative Phase: 5-point Likert scale survey targeting 100–150 Tourism Guidance students, analyzed via SPSS (descriptive statistics, t-test and ANOVA across class years and usage frequency).',
@@ -220,8 +231,11 @@ const en = {
         title: 'Intangible Cultural Heritage: Sürmene Knife Craftsmanship',
         summary: 'On-site field study and master-craftsman interview documenting traditional steel-forging stages and the disappearing master–apprentice tradition.',
         highlights: ['On-Site Master Interview', '7-Stage Forging Process', 'Heritage Sustainability'],
+        docs: [
+          { label: 'Presentation (PDF)', href: '/calismalar/surmene-bicak-sunum.pdf' },
+        ],
         details: [
-          'Conducted in Trabzon\'s Sürmene district through a field visit and interview with master cutler Hüseyin Kol (Teknik Bıçakçılık) within the Anatolian Culture & Handicrafts course.',
+          'Conducted in Trabzon\'s Sürmene district through an on-site workshop visit and interview with master cutler Hüseyin Kol (Teknik Bıçakçılık).',
         ],
         bullets: [
           'Documented the 7 traditional production stages from steel selection, hearth heating and anvil forging to tempering, hilt fitting and final honing.',
@@ -234,6 +248,9 @@ const en = {
         title: 'Urban Memory & Museology: Kayseri National Struggle Museum',
         summary: 'Collection and narrative analysis of Kayseri\'s Independence War heritage, focusing on Kayseri High School\'s fallen students and museum visitor awareness.',
         highlights: ['Archival & Arms Inventory', 'Kayseri High School Story', 'Visitor Engagement'],
+        docs: [
+          { label: 'Museum Study (PDF)', href: '/calismalar/kayseri-milli-mucadele-muzesi.pdf' },
+        ],
         details: [
           'An on-site museological study of the historic Kayseri National Struggle Museum, examining how local resistance archives, period weaponry and personal artifacts are interpreted for visitors.',
         ],
@@ -452,10 +469,13 @@ const tr: typeof en = {
         ],
       },
       {
-        when: 'Devam ediyor',
-        where: 'Topluluk',
+        when: 'Aralık 2026 · Devam ediyor',
+        where: 'Gümüşhane · Topluluk',
         role: 'Sosyal sorumluluk projeleri',
-        points: ['Toplum ve sosyal sorumluluk projelerinde gönüllü çalışma.'],
+        points: [
+          'Gümüşhane\'de yalnız yaşayan büyüklere vefa ziyaretleri: ev temizliği, çay sohbeti ve kuşaklar arası dayanışma.',
+          'Üniversiteli gönüllü gençlerle yerel toplum ve sosyal sorumluluk çalışmalarında aktif görev.',
+        ],
       },
       {
         when: 'Devam ediyor',
@@ -473,6 +493,7 @@ const tr: typeof en = {
     title: 'Örnek tur planları ve kültürel çalışmalar',
     lead: 'Tur operatörlüğü ile akademik araştırmayı buluşturan çalışmalarım: grup paket tur maliyet analizi, somut olmayan kültürel miras saha incelemesi ve müze araştırmaları.',
     readMore: 'Çalışma özetini incele',
+    ethicsNotice: '© Mustafa Mert Atıcı — Bu bölümdeki sunum ve çalışmaların izinsiz paylaşılması ve kullanılması etik değildir.',
     items: [
       {
         badge: 'Tur Operasyonu · 40 PAX',
@@ -480,9 +501,13 @@ const tr: typeof en = {
         title: 'Güney Amerika Özel Grup Paket Tur Planlaması ve Maliyet Analizi',
         summary: 'Rio de Janeiro, Iguazú Şelaleleri ve Buenos Aires\'i kapsayan 40 kişilik tam pansiyon kültür ve gastronomi turunun uçtan uca operasyon kurgusu ve finansal analizi.',
         highlights: ['THY + 3 İç Hat Uçuşu', '5★ Oteller & 12 Öğün', '34 PAX Başa Baş Analizi'],
+        docs: [
+          { label: 'Sunumu Aç (PDF)', href: '/calismalar/guney-amerika-sunum.pdf' },
+          { label: 'Detaylı Rapor (PDF)', href: '/calismalar/guney-amerika-rapor.pdf' },
+        ],
         details: [
-          'Gümüşhane Üniversitesi Tur Planlaması ve Yönetimi dersi kapsamında hazırladığım bu projede; Rio de Janeiro, UNESCO mirası Iguazú Şelaleleri (Brezilya ve Arjantin yakaları) ve Buenos Aires\'i tek seyahatte birleştiren 7 Gün / 6 Gece üst segment bir paket tur kurguladım.',
-          'Güney Amerika\'daki binlerce kilometrelik kara mesafelerinde misafir yorgunluğunu önlemek için THY kıtalararası uçuşlarına ek olarak 3 bölgesel iç hat uçuşu (GRU–GIG, GIG–IGU, IGR–AEP), 46+1 VIP tur otobüsü ve çift kademeli rehberlik (Türkiye çıkışlı rehber + yerel lisanslı rehberler) planladım.',
+          'Rio de Janeiro, UNESCO mirası Iguazú Şelaleleri (Brezilya ve Arjantin yakaları) ve Buenos Aires\'i tek seyahatte birleştiren 7 Gün / 6 Gece üst segment bir paket tur kurgusudur.',
+          'Güney Amerika\'daki binlerce kilometrelik kara mesafelerinde misafir yorgunluğunu önlemek için THY kıtalararası uçuşlarına ek olarak 3 bölgesel iç hat uçuşu (GRU–GIG, GIG–IGU, IGR–AEP), 46+1 VIP tur otobüsü ve çift kademeli rehberlik (Türkiye çıkışlı rehber + yerel lisanslı rehberler) planlanmıştır.',
         ],
         bullets: [
           'Konaklama & Gastronomi: 5★ oteller (Hilton Copacabana, Wish Resort Iguazú, NH City Buenos Aires) ve Churrascaria Palace, Tango Porteño Galası ve Cabaña Las Lilas dahil 12 öğün tam pansiyon menü.',
@@ -496,8 +521,11 @@ const tr: typeof en = {
         title: 'Turizm Rehberliği Öğrencileri Üzerinde Yapay Zekânın Etkileri',
         summary: 'Üretken yapay zekâ araçlarının turizm rehberliği eğitiminde yabancı dil pratiği, eleştirel düşünme ve çalışma alışkanlıklarına etkisini inceleyen araştırma tasarımı.',
         highlights: ['100–150 Öğrenci Anketi', 'Yarı Yapılandırılmış Görüşme', 'Etik & Eleştirel Düşünme'],
+        docs: [
+          { label: 'Araştırma Önerisi (PDF)', href: '/calismalar/yapay-zeka-arastirma.pdf' },
+        ],
         details: [
-          'Araştırma Teknikleri dersi kapsamında geliştirdiğim bu öneri; yapay zekânın zaman tasarrufu ve dil öğrenimine katkısı ile aşırı bağımlılık, bilgi doğrulama ve eleştirel düşünme risklerini öğrenci gözünden birlikte ele almaktadır.',
+          'Yapay zekânın zaman tasarrufu ve dil öğrenimine katkısı ile aşırı bağımlılık, bilgi doğrulama ve eleştirel düşünme risklerini öğrenci gözünden birlikte ele alan karma yöntem araştırma önerisidir.',
         ],
         bullets: [
           'Nicel Boyut: 100–150 Turizm Rehberliği öğrencisine uygulanacak 5\'li Likert ölçekli anketin SPSS üzerinden betimsel istatistikler, t-testi ve ANOVA ile analizi.',
@@ -510,8 +538,11 @@ const tr: typeof en = {
         title: 'Somut Olmayan Kültürel Miras: Sürmene Bıçak Zanaatkârlığı',
         summary: 'Trabzon Sürmene\'de bıçak ustalarıyla yerinde yapılan görüşmelerle geleneksel çelik dövme aşamalarını ve usta-çırak aktarımının geleceğini belgeleyen saha çalışması.',
         highlights: ['Yerinde Usta Görüşmesi', '7 Aşamalı Üretim Süreci', 'Kültürel Sürdürülebilirlik'],
+        docs: [
+          { label: 'Sunumu Aç (PDF)', href: '/calismalar/surmene-bicak-sunum.pdf' },
+        ],
         details: [
-          'Anadolu Kültürü ve El Sanatları dersi kapsamında Sürmene\'de Teknik Bıçakçılık ustası Hüseyin Kol ile gerçekleştirdiğim saha ziyareti ve sözlü tarih/zanaat incelemesidir.',
+          'Trabzon Sürmene\'de Teknik Bıçakçılık ustası Hüseyin Kol ile gerçekleştirilen yerinde atölye ziyareti ve sözlü tarih/zanaat incelemesidir.',
         ],
         bullets: [
           'Çelik seçimi, ocakta ısıtma, örste dövme, taşlama, su verme/sertleştirme, kabza yapımı ve bilemeden oluşan 7 geleneksel yapım aşamasının belgelenmesi.',
@@ -524,6 +555,9 @@ const tr: typeof en = {
         title: 'Kent Belleği ve Müzecilik: Kayseri Milli Mücadele Müzesi',
         summary: 'Kayseri Lisesi\'nin cepheye gidip şehit düşen öğrencilerinin alınamayan diplomaları ve yerel direniş envanteri üzerinden müze anlatımı incelemesi.',
         highlights: ['Arşiv & Savunma Envanteri', 'Kayseri Lisesi Hikâyesi', 'Ziyaretçi Farkındalığı'],
+        docs: [
+          { label: 'Müze İncelemesi (PDF)', href: '/calismalar/kayseri-milli-mucadele-muzesi.pdf' },
+        ],
         details: [
           'Tarihi binasında hizmet veren Kayseri Milli Mücadele Müzesi\'nin koleksiyon yapısını, kişisel eşyaları ve ziyaretçide uyandırdığı tarihsel empatiyi inceleyen saha çalışmasıdır.',
         ],
