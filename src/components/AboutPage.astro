@@ -1,0 +1,57 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { content, contact, type Lang } from '../i18n/content';
+import { photo } from '../i18n/photos';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = content[lang];
+---
+<Base lang={lang} page="about" title={t.aboutPage.title}>
+  <section class="section ab">
+    <div class="wrap ab__grid">
+      <div class="ab__pic" data-reveal>
+        <div class="circle-img"><Image src={photo('mert-suit')} alt={t.hero.name} widths={[400, 700]} sizes="(max-width: 760px) 70vw, 30vw" loading="eager" /></div>
+      </div>
+      <div>
+        <p class="label label--accent">{t.hero.role}</p>
+        <h1 class="h-xl" data-reveal>{t.aboutPage.title}</h1>
+        <div class="ab__body">
+          {t.aboutPage.body.map((p, i) => <p class:list={[{ lead: i === 0 }]} data-reveal>{p}</p>)}
+        </div>
+        <dl class="ab__facts" data-reveal>
+          {t.about.facts.map(([k, v]) => (<div><dt class="label">{k}</dt><dd>{v}</dd></div>))}
+        </dl>
+        <div class="ab__ctas" data-reveal>
+          <a
+            class="pill pill--solid"
+            href={contact.emailComposeUrl}
+            target="_blank"
+            rel="noopener"
+            data-mail-link={contact.email}
+          >✉ {t.workMenu.emailLabel} ↗</a>
+          <a class="pill" href={`https://www.instagram.com/${contact.instagram}/`} target="_blank" rel="me noopener">◎ Instagram ↗</a>
+          {contact.cv && <a class="pill" href={contact.cv} download>{t.footer.cta2} ↓</a>}
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .ab { padding-top: clamp(7rem, 16vw, 10rem); }
+  .ab__grid { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: clamp(2.5rem, 7vw, 6rem); align-items: start; }
+  .ab__pic { position: sticky; top: 7rem; }
+  .ab__body { margin-top: 2rem; display: grid; gap: 1.1rem; color: var(--muted); font-size: 1.08rem; max-width: 38rem; }
+  .ab__body p { margin: 0; }
+  .ab__body .lead { color: var(--text); font-family: var(--serif); font-size: clamp(1.25rem, 1rem + 0.9vw, 1.65rem); line-height: 1.35; }
+  .ab__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem 2rem; margin: 3rem 0 0; }
+  .ab__facts div { border-top: 1px solid var(--line); padding-top: 0.8rem; }
+  .ab__facts dd { margin: 0.25rem 0 0; font-weight: 500; }
+  .ab__ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 2.5rem; }
+  @media (max-width: 760px) {
+    .ab__grid { grid-template-columns: 1fr; }
+    .ab__pic { position: static; width: 70%; margin-inline: auto; }
+    .ab__facts { grid-template-columns: 1fr; }
+  }
+</style>

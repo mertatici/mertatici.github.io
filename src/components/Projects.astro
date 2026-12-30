@@ -1,0 +1,278 @@
+---
+import { content, type Lang } from '../i18n/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = content[lang].projects;
+---
+<section class="section projects" id="projects">
+  <div class="wrap">
+    <div class="projects__head">
+      <div>
+        <p class="label label--accent">09 · {t.label}</p>
+        <h2 class="h-lg" data-reveal>{t.title}</h2>
+        <p class="projects__lead" data-reveal>{t.lead}</p>
+      </div>
+    </div>
+
+    <ul class="proj-grid" role="list">
+      {t.items.map((item, idx) => (
+        <li class="proj-card" data-reveal>
+          <div class="proj-card__top">
+            <span class="proj-card__cat">{item.badge}</span>
+            <span class="proj-card__meta">{item.meta}</span>
+          </div>
+          <h3 class="h-md proj-card__title">{item.title}</h3>
+          <p class="proj-card__summary">{item.summary}</p>
+          <ul class="proj-card__tags" role="list">
+            {item.highlights.map((h) => <li>{h}</li>)}
+          </ul>
+          <button
+            type="button"
+            class="proj-card__btn"
+            data-proj-open={idx}
+          >
+            {t.readMore} →
+          </button>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <dialog class="proj-dlg" aria-labelledby="proj-dlg-title" data-proj-dlg>
+    <div class="proj-dlg__box">
+      <div class="proj-dlg__head">
+        <div>
+          <p class="label label--accent" data-proj-badge></p>
+          <h3 class="h-lg" id="proj-dlg-title" data-proj-title></h3>
+          <p class="proj-dlg__sub" data-proj-meta></p>
+        </div>
+        <button type="button" class="proj-dlg__close" aria-label="Close" data-proj-close>×</button>
+      </div>
+      <div class="proj-dlg__body" data-proj-body></div>
+    </div>
+  </dialog>
+
+  <script type="application/json" is:inline data-proj-data set:html={JSON.stringify(t.items)}></script>
+</section>
+
+<style>
+  .projects { border-top: 1px solid var(--line); }
+  .projects__lead {
+    color: var(--muted);
+    max-width: 42rem;
+    font-size: 1.08rem;
+    margin: 1.1rem 0 0;
+  }
+
+  .proj-grid {
+    list-style: none;
+    padding: 0;
+    margin: clamp(2.5rem, 6vw, 4rem) 0 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.35rem;
+  }
+  .proj-card {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(1.35rem, 3vw, 2rem);
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    transition: border-color 0.3s ease, transform 0.3s ease;
+  }
+  .proj-card:hover {
+    border-color: rgba(224, 122, 79, 0.55);
+    transform: translateY(-4px);
+  }
+  .proj-card__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+  }
+  .proj-card__cat {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    background: rgba(224, 122, 79, 0.16);
+    color: #ffa985;
+    border: 1px solid rgba(224, 122, 79, 0.35);
+  }
+  .proj-card__meta {
+    font-size: 0.8rem;
+    color: var(--sea);
+    font-weight: 600;
+  }
+  .proj-card__title {
+    margin: 0;
+    line-height: 1.22;
+  }
+  .proj-card__summary {
+    color: var(--muted);
+    font-size: 0.96rem;
+    margin: 0.8rem 0 1.2rem;
+    flex: 1;
+  }
+  .proj-card__tags {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1.35rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .proj-card__tags li {
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 0.28rem 0.68rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--paper);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .proj-card__btn {
+    align-self: flex-start;
+    background: transparent;
+    border: 1px solid rgba(224, 122, 79, 0.5);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 0.55rem 1.1rem;
+    font: 600 0.86rem/1 var(--sans);
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .proj-card__btn:hover {
+    background: var(--accent);
+    color: var(--ink);
+    border-color: var(--accent);
+  }
+
+  .proj-dlg {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--text);
+    width: min(740px, 92vw);
+    max-width: 92vw;
+    border-radius: 20px;
+  }
+  .proj-dlg::backdrop {
+    background: rgba(10, 16, 15, 0.86);
+    backdrop-filter: blur(8px);
+  }
+  .proj-dlg__box {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: clamp(1.4rem, 3.5vw, 2.25rem);
+    max-height: 86vh;
+    overflow-y: auto;
+    box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.85);
+  }
+  .proj-dlg__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .proj-dlg__sub {
+    color: var(--sea);
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin: 0.45rem 0 0;
+  }
+  .proj-dlg__close {
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--text);
+    font-size: 1.35rem;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .proj-dlg__close:hover { background: var(--accent); color: var(--ink); }
+  .proj-dlg__body {
+    margin-top: 1.25rem;
+    display: grid;
+    gap: 0.9rem;
+    color: var(--text);
+    font-size: 0.98rem;
+  }
+  .proj-dlg__body :global(p) {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  .proj-dlg__body :global(ul) {
+    margin: 0.25rem 0 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.45rem;
+  }
+  .proj-dlg__body :global(li) {
+    color: var(--text);
+  }
+
+  @media (max-width: 820px) {
+    .proj-grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('[data-proj-dlg]');
+  const raw = document.querySelector<HTMLScriptElement>('[data-proj-data]')?.textContent;
+  if (dlg && raw) {
+    const items = JSON.parse(raw) as {
+      badge: string;
+      meta: string;
+      title: string;
+      details: string[];
+      bullets: string[];
+    }[];
+
+    const badgeEl = dlg.querySelector<HTMLElement>('[data-proj-badge]')!;
+    const titleEl = dlg.querySelector<HTMLElement>('[data-proj-title]')!;
+    const metaEl = dlg.querySelector<HTMLElement>('[data-proj-meta]')!;
+    const bodyEl = dlg.querySelector<HTMLElement>('[data-proj-body]')!;
+
+    document.querySelectorAll<HTMLButtonElement>('[data-proj-open]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = items[Number(btn.dataset.projOpen)];
+        if (!item) return;
+        badgeEl.textContent = item.badge;
+        titleEl.textContent = item.title;
+        metaEl.textContent = item.meta;
+        bodyEl.innerHTML = '';
+        item.details.forEach((d) => {
+          const p = document.createElement('p');
+          p.textContent = d;
+          bodyEl.appendChild(p);
+        });
+        if (item.bullets?.length) {
+          const ul = document.createElement('ul');
+          item.bullets.forEach((b) => {
+            const li = document.createElement('li');
+            li.textContent = b;
+            ul.appendChild(li);
+          });
+          bodyEl.appendChild(ul);
+        }
+        dlg.showModal();
+      });
+    });
+
+    dlg.querySelector('[data-proj-close]')?.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  }
+</script>

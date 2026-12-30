@@ -1,0 +1,35 @@
+﻿MERT WEB - KURULUM
+
+1) Node.js kur
+   https://nodejs.org adresinden LTS yazan sürümü indir ve kur (hep "Next" demen yeterli).
+   Daha önce kuruluysa da güncelle: en az 22.23.4 sürümü gerekiyor.
+
+2) Zipi klasöre çıkar
+   Zipe sağ tıkla, "Tümünü ayıkla" de. Dosyaları zipin içinden açma.
+
+3) Klasörde komut satırı aç
+   Windows: içinde package.json olan mert-web klasörünü aç, üstteki adres çubuğuna
+   cmd yaz ve Enter'a bas.
+   Mac: Terminal'i aç, "cd " yaz (sonda boşluk olsun), mert-web klasörünü pencereye
+   sürükle ve Enter'a bas.
+
+4) Şu iki komutu sırayla çalıştır
+   npm install      (sadece ilk sefer, internet ister, birkaç dakika sürebilir)
+   npm run dev
+
+5) Tarayıcıda aç
+   http://localhost:4321        İngilizce
+   http://localhost:4321/tr/    Türkçe
+   Siyah pencere açık kaldığı sürece site çalışır. Kapatmak için Ctrl + C.
+   Sonraki seferlerde sadece "npm run dev" yeterli.
+
+NEYİ NEREDEN DEĞİŞTİRİRSİN
+   Bütün yazılar (İngilizce ve Türkçe):  src/i18n/content.ts
+   Fotoğraflar:                          src/assets/photos
+   Renkler ve yazı tipleri:              src/styles/global.css
+   Dosyayı kaydedince site tarayıcıda kendiliğinden güncellenir.
+   Düzenlemek için VS Code rahat olur: https://code.visualstudio.com
+
+GERİ GÖNDERİRKEN
+   Önce node_modules, dist ve .astro klasörlerini sil, sonra mert-web klasörünü ziple.
+   Bu klasörler çok yer kaplar ve gerektiğinde yeniden oluşur.

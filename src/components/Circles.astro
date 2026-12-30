@@ -1,0 +1,52 @@
+---
+import { Image } from 'astro:assets';
+import { content, type Lang } from '../i18n/content';
+import { photo } from '../i18n/photos';
+interface Props { lang: Lang }
+const t = content[Astro.props.lang].circles;
+---
+<section class="section circles">
+  <div class="wrap">
+    <p class="label label--accent">06</p>
+    <h2 class="h-lg circles__title" data-reveal>{t.title}</h2>
+    <ol class="circles__list" role="list">
+      {t.items.map((c, i) => (
+        <li class="orb" data-orb>
+          <div class="orb__ring" aria-hidden="true">
+            <svg viewBox="0 0 200 200"><defs><path id={`c${i}`} d="M100,100 m-88,0 a88,88 0 1,1 176,0 a88,88 0 1,1 -176,0" /></defs>
+              <text><textPath href={`#c${i}`}>{Array(c.name.length > 11 ? 2 : 3).fill(c.name).join(' · ') + ' · '}</textPath></text>
+            </svg>
+          </div>
+          <div class="orb__core circle-img" data-orb-core>
+            <Image src={photo(c.photo)} alt="" widths={[300, 500]} sizes="(max-width: 760px) 60vw, 22vw" />
+          </div>
+          <div class="orb__text">
+            <h3 class="h-md"><span>0{i + 1}</span> {c.name}</h3>
+            <p>{c.text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .circles__title { max-width: 14ch; }
+  .circles__list { list-style: none; margin: clamp(3rem, 7vw, 5rem) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(2rem, 4vw, 3.5rem); }
+  .orb { display: grid; justify-items: center; text-align: center; position: relative; }
+  .orb__ring { width: 100%; max-width: 20rem; aspect-ratio: 1; animation: spin 40s linear infinite; }
+  .orb:nth-child(2) .orb__ring { animation-direction: reverse; }
+  .orb__ring svg { width: 100%; height: 100%; overflow: visible; }
+  .orb__ring text { fill: var(--sea); font-size: 11px; letter-spacing: 3px; text-transform: uppercase; font-weight: 700; font-family: var(--sans); }
+  .orb__core { position: absolute; top: 0; width: 72%; max-width: 14.4rem; margin-top: calc(min(100%, 20rem) * 0.14); border: 1px solid var(--line); }
+  .orb__core img { filter: saturate(0.85) contrast(1.05); transition: transform 0.8s ease; }
+  .orb:hover .orb__core img { transform: scale(1.08); }
+  .orb__text { margin-top: 1.5rem; max-width: 18rem; }
+  .orb__text span { color: var(--accent); font-family: var(--sans); font-size: 0.8rem; font-weight: 700; vertical-align: middle; margin-right: 0.3rem; }
+  .orb__text p { color: var(--muted); margin: 0.6rem 0 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 760px) {
+    .circles__list { grid-template-columns: 1fr; max-width: 20rem; margin-inline: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { .orb__ring { animation: none; } }
+</style>

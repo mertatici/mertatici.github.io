@@ -1,0 +1,177 @@
+---
+import '../styles/global.css';
+import { content, type Lang } from '../i18n/content';
+import { pathFor, other } from '../i18n/paths';
+import { photo } from '../i18n/photos';
+import { getImage } from 'astro:assets';
+import Footer from '../components/Footer.astro';
+
+interface Props {
+  lang: Lang;
+  page?: '' | 'about' | 'gallery';
+  title?: string;
+}
+const { lang, page = '', title } = Astro.props;
+const t = content[lang];
+const pageTitle = title ? `${title} · ${t.meta.title}` : t.meta.title;
+const og = await getImage({ src: photo('mert-boat-adrasan'), width: 1200, format: 'jpg' });
+const ogUrl = new URL(og.src, Astro.site).href;
+const canonical = new URL(pathFor(lang, page), Astro.site).href;
+const alt = other(lang);
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={t.meta.description} />
+    <meta name="theme-color" content="#14201f" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={new URL(pathFor('en', page), Astro.site).href} />
+    <link rel="alternate" hreflang="tr" href={new URL(pathFor('tr', page), Astro.site).href} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={t.meta.description} />
+    <meta property="og:image" content={ogUrl} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <a class="skip sr-only" href="#main">Skip to content</a>
+    <header class="top">
+      <div class="top__bar">
+        <a class="brand" href={pathFor(lang)} aria-label={t.hero.name}>
+          <span class="brand__mark" aria-hidden="true">M</span>
+          <span class="brand__name">Mert Atıcı</span>
+        </a>
+        <span class="top__sep" aria-hidden="true"></span>
+        <nav class="top__nav" aria-label="Main">
+          <a href={pathFor(lang)} aria-current={page === '' ? 'page' : undefined}>{t.nav.home}</a>
+          <a href={pathFor(lang, 'about')} aria-current={page === 'about' ? 'page' : undefined}>{t.nav.about}</a>
+          <a href={pathFor(lang, 'gallery')} aria-current={page === 'gallery' ? 'page' : undefined}>{t.nav.gallery}</a>
+          <a href="#contact">{t.nav.contact}</a>
+        </nav>
+        <span class="top__sep" aria-hidden="true"></span>
+        <a class="lang" href={pathFor(alt, page)} hreflang={alt} lang={alt} title={t.nav.switchTitle}>
+          <span class:list={[{ on: lang === 'en' }]}>EN</span><span aria-hidden="true">/</span><span class:list={[{ on: lang === 'tr' }]}>TR</span>
+        </a>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <Footer lang={lang} />
+    <script>
+      import '../scripts/motion.ts';
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip:focus { position: fixed; top: 1rem; left: 1rem; width: auto; height: auto; clip: auto; z-index: 200; background: var(--accent); color: var(--ink); padding: 0.5rem 1rem; }
+  .top {
+    position: fixed;
+    inset: 0.9rem 0 auto 0;
+    z-index: 50;
+    display: flex;
+    justify-content: center;
+    padding-inline: var(--pad);
+    pointer-events: none;
+  }
+  .top__bar {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.65rem, 1.8vw, 1.35rem);
+    padding: 0.5rem 0.65rem 0.5rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(20, 32, 31, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(242, 237, 228, 0.16);
+    box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.55);
+    color: var(--text);
+    max-width: 100%;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    text-decoration: none;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .brand__mark {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-weight: 600;
+  }
+  .brand__name { font-size: 0.9rem; }
+  .top__sep {
+    width: 1px;
+    height: 1.15rem;
+    background: rgba(242, 237, 228, 0.18);
+    flex-shrink: 0;
+  }
+  .top__nav {
+    display: inline-flex;
+    gap: clamp(0.35rem, 1.2vw, 0.65rem);
+    align-items: center;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+  .top__nav a {
+    text-decoration: none;
+    padding: 0.38rem 0.72rem;
+    border-radius: 999px;
+    color: rgba(242, 237, 228, 0.85);
+    white-space: nowrap;
+    transition: background 0.2s, color 0.2s;
+  }
+  .top__nav a:hover {
+    color: var(--text);
+    background: rgba(242, 237, 228, 0.1);
+  }
+  .top__nav a[aria-current='page'] {
+    background: rgba(224, 122, 79, 0.2);
+    color: #ffb08e;
+  }
+  .lang {
+    display: inline-flex;
+    gap: 0.22rem;
+    padding: 0.35rem 0.72rem;
+    border: 1px solid rgba(242, 237, 228, 0.24);
+    border-radius: 999px;
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .lang:hover {
+    border-color: var(--accent);
+    background: rgba(224, 122, 79, 0.14);
+  }
+  .lang span { opacity: 0.58; }
+  .lang span.on { opacity: 1; color: var(--accent); }
+
+  @media (max-width: 680px) {
+    .brand__name { display: none; }
+    .top__sep:first-of-type { display: none; }
+    .top__bar { gap: 0.4rem; padding: 0.4rem 0.5rem; }
+    .top__nav a { padding: 0.34rem 0.52rem; font-size: 0.8rem; }
+  }
+  @media (max-width: 430px) {
+    .top__nav a[href='#contact'] { display: none; }
+  }
+</style>

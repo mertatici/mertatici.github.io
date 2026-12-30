@@ -1,0 +1,290 @@
+---
+import { Image, getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { cities, content, galleryItems, type GalleryCat, type Lang } from '../i18n/content';
+import { photo } from '../i18n/photos';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = content[lang].gallery;
+const items = await Promise.all(
+  galleryItems.map(async (g) => ({
+    ...g,
+    caption: g[lang],
+    full: (await getImage({ src: photo(g.key), width: 1400, format: 'webp' })).src,
+  })),
+);
+const cats: ('all' | GalleryCat)[] = ['all', 'museum', 'landscape', 'wax', 'coast'];
+const counts: Record<string, number> = {
+  all: items.length,
+  museum: items.filter((i) => i.cat === 'museum').length,
+  landscape: items.filter((i) => i.cat === 'landscape').length,
+  wax: items.filter((i) => i.cat === 'wax').length,
+  coast: items.filter((i) => i.cat === 'coast').length,
+};
+
+const cityCounts: Record<string, number> = {};
+for (const i of items) cityCounts[i.city] = (cityCounts[i.city] ?? 0) + 1;
+const activeCities = cities.filter((c) => (cityCounts[c] ?? 0) > 0);
+---
+<Base lang={lang} page="gallery" title={t.title}>
+  <section class="section gal">
+    <div class="wrap">
+      <p class="label label--accent"><span data-gal-count>{String(items.length).padStart(2, '0')}</span> · {t.title}</p>
+      <h1 class="h-xl" data-reveal>{t.title}</h1>
+      <p class="gal__lead" data-reveal>{t.lead}</p>
+
+      <div class="filters" role="tablist" aria-label={t.title} data-reveal>
+        {cats.map((cat, idx) => (
+          <button
+            type="button"
+            role="tab"
+            class:list={['filter-btn', { 'is-active': idx === 0 }]}
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            data-filter={cat}
+          >
+            {t.filters[cat]} <span>{counts[cat]}</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="city-filters" data-reveal>
+        <button type="button" class="city-chip is-active" data-city-filter="all">
+          {t.clearCity}
+        </button>
+        {activeCities.map((c) => (
+          <button type="button" class="city-chip" data-city-filter={c}>
+            {c} <span>{cityCounts[c]}</span>
+          </button>
+        ))}
+      </div>
+
+      <ul class="grid" role="list">
+        {items.map((g, i) => (
+          <li data-cat={g.cat} data-city={g.city}>
+            <a href={g.full} data-lightbox data-caption={`${g.city} · ${g.caption}`}>
+              <Image
+                src={photo(g.key)}
+                alt={g.caption}
+                widths={[360, 600, 900]}
+                sizes="(max-width: 640px) 92vw, (max-width: 1000px) 46vw, 30vw"
+                loading={i < 6 ? 'eager' : 'lazy'}
+              />
+            </a>
+            <p class="cap">
+              <b>{String(i + 1).padStart(2, '0')}</b>
+              <em>{g.city}</em> · {g.caption}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <dialog class="lb" aria-label={t.title}>
+    <button class="lb__close" type="button" aria-label="Close">×</button>
+    <button class="lb__nav lb__nav--prev" type="button" aria-label="Previous">‹</button>
+    <img alt="" />
+    <button class="lb__nav lb__nav--next" type="button" aria-label="Next">›</button>
+    <p class="lb__cap"></p>
+  </dialog>
+</Base>
+
+<style>
+  .gal { padding-top: clamp(7rem, 16vw, 10rem); }
+  .gal__lead { color: var(--muted); max-width: 40rem; font-size: 1.1rem; margin-top: 1.25rem; }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: clamp(1.75rem, 4vw, 2.5rem);
+  }
+  .filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.6rem 1.15rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.25s, color 0.25s, border-color 0.25s;
+  }
+  .filter-btn span {
+    font-size: 0.75rem;
+    opacity: 0.7;
+    font-weight: 700;
+  }
+  .filter-btn:hover {
+    border-color: var(--sea);
+    color: var(--paper);
+  }
+  .filter-btn.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+  .filter-btn.is-active span { opacity: 0.85; }
+
+  .city-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.85rem;
+  }
+  .city-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.38rem 0.85rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--muted);
+    font: 600 0.8rem/1 var(--sans);
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .city-chip span { color: var(--accent); font-size: 0.72rem; }
+  .city-chip:hover { color: var(--text); border-color: var(--sea); }
+  .city-chip.is-active {
+    background: var(--paper);
+    color: var(--ink);
+    border-color: var(--paper);
+  }
+  .city-chip.is-active span { color: var(--ink); }
+
+  .grid { list-style: none; padding: 0; margin: clamp(2rem, 5vw, 3.25rem) 0 0; columns: 3 18rem; column-gap: 1.25rem; }
+  .grid li { break-inside: avoid; margin-bottom: 1.5rem; }
+  .grid li[hidden] { display: none; }
+  .grid a { display: block; border-radius: 12px; overflow: hidden; background: var(--bg-2); }
+  .grid img { width: 100%; transition: transform 0.7s ease, filter 0.4s; }
+  .grid a:hover img { transform: scale(1.04); filter: brightness(1.05); }
+  .cap { margin: 0.55rem 0 0; font-size: 0.84rem; color: var(--muted); line-height: 1.4; }
+  .cap b { color: var(--accent); margin-right: 0.35rem; }
+  .cap em { font-style: normal; color: var(--sea); font-weight: 600; }
+
+  .lb { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 94vh; color: var(--text); }
+  .lb::backdrop { background: rgba(10, 16, 15, 0.93); }
+  .lb img { max-width: 88vw; max-height: 82vh; border-radius: 10px; margin: auto; }
+  .lb__cap { text-align: center; margin: 0.75rem 0 0; color: var(--muted); }
+  .lb__close, .lb__nav {
+    position: fixed;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: rgba(20, 32, 31, 0.88);
+    color: var(--text);
+    font-size: 1.5rem;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .lb__close:hover, .lb__nav:hover { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+  .lb__close { top: 1rem; right: 1.25rem; }
+  .lb__nav { top: 50%; transform: translateY(-50%); }
+  .lb__nav--prev { left: 1rem; }
+  .lb__nav--next { right: 1rem; }
+</style>
+
+<script>
+  const countEl = document.querySelector<HTMLElement>('[data-gal-count]');
+  const catBtns = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  const cityBtns = document.querySelectorAll<HTMLButtonElement>('[data-city-filter]');
+  const cards = Array.from(document.querySelectorAll<HTMLLIElement>('.grid li'));
+
+  let activeCat = 'all';
+  let activeCity = 'all';
+
+  const applyFilters = () => {
+    catBtns.forEach((b) => {
+      const on = b.dataset.filter === activeCat;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    cityBtns.forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.cityFilter === activeCity);
+    });
+
+    let shown = 0;
+    cards.forEach((li) => {
+      const okCat = activeCat === 'all' || li.dataset.cat === activeCat;
+      const okCity = activeCity === 'all' || li.dataset.city === activeCity;
+      const match = okCat && okCity;
+      li.hidden = !match;
+      if (match) {
+        shown++;
+        const num = li.querySelector('.cap b');
+        if (num) num.textContent = String(shown).padStart(2, '0');
+      }
+    });
+    if (countEl) countEl.textContent = String(shown).padStart(2, '0');
+  };
+
+  catBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeCat = btn.dataset.filter ?? 'all';
+      applyFilters();
+    });
+  });
+
+  cityBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeCity = btn.dataset.cityFilter ?? 'all';
+      applyFilters();
+    });
+  });
+
+  // Auto-apply ?city=... query parameter when navigated from map or showcase
+  const urlCity = new URLSearchParams(window.location.search).get('city');
+  if (urlCity && Array.from(cityBtns).some((b) => b.dataset.cityFilter === urlCity)) {
+    activeCity = urlCity;
+    applyFilters();
+  }
+
+  const dlg = document.querySelector<HTMLDialogElement>('.lb');
+  if (dlg) {
+    const img = dlg.querySelector('img')!;
+    const cap = dlg.querySelector('.lb__cap')!;
+    let currentIndex = 0;
+
+    const visibleLinks = () =>
+      cards.filter((li) => !li.hidden).map((li) => li.querySelector<HTMLAnchorElement>('[data-lightbox]')!);
+
+    const showAt = (idx: number) => {
+      const list = visibleLinks();
+      if (!list.length) return;
+      currentIndex = (idx + list.length) % list.length;
+      const a = list[currentIndex];
+      img.src = a.href;
+      img.alt = a.dataset.caption ?? '';
+      cap.textContent = a.dataset.caption ?? '';
+    };
+
+    document.querySelectorAll<HTMLAnchorElement>('[data-lightbox]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const list = visibleLinks();
+        const idx = list.indexOf(a);
+        showAt(idx >= 0 ? idx : 0);
+        dlg.showModal();
+      });
+    });
+
+    dlg.querySelector('.lb__close')!.addEventListener('click', () => dlg.close());
+    dlg.querySelector('.lb__nav--prev')!.addEventListener('click', () => showAt(currentIndex - 1));
+    dlg.querySelector('.lb__nav--next')!.addEventListener('click', () => showAt(currentIndex + 1));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    window.addEventListener('keydown', (e) => {
+      if (!dlg.open) return;
+      if (e.key === 'ArrowLeft') showAt(currentIndex - 1);
+      if (e.key === 'ArrowRight') showAt(currentIndex + 1);
+    });
+  }
+</script>

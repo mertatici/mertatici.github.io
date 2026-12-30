@@ -1,0 +1,479 @@
+---
+import { getImage } from 'astro:assets';
+import { cities, content, galleryItems, type CityName, type Lang } from '../i18n/content';
+import { pathFor } from '../i18n/paths';
+import { photo } from '../i18n/photos';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = content[lang].cityModal;
+const galleryBase = pathFor(lang, 'gallery');
+
+const prepared = await Promise.all(
+  galleryItems.map(async (g) => {
+    const thumb = await getImage({ src: photo(g.key), width: 520, format: 'webp' });
+    const full = await getImage({ src: photo(g.key), width: 1400, format: 'webp' });
+    return {
+      city: g.city,
+      caption: g[lang],
+      thumb: thumb.src,
+      full: full.src,
+    };
+  }),
+);
+
+const byCity: Record<string, { caption: string; thumb: string; full: string }[]> = {};
+for (const c of cities) byCity[c] = [];
+for (const item of prepared) {
+  byCity[item.city]?.push({ caption: item.caption, thumb: item.thumb, full: item.full });
+}
+
+const sortedCities = [...cities].sort((a, b) => (byCity[b]?.length ?? 0) - (byCity[a]?.length ?? 0));
+const citiesWithPhotos = sortedCities.filter((c) => (byCity[c]?.length ?? 0) > 0);
+
+const payload = {
+  notes: t.notes,
+  photosUnit: t.photosUnit,
+  openGallery: t.openGallery,
+  emptyTitle: t.emptyTitle,
+  emptySub: t.emptySub,
+  galleryBase,
+  byCity,
+  citiesWithPhotos,
+};
+---
+<dialog class="city-dlg" aria-labelledby="city-dlg-title" data-city-dlg>
+  <div class="city-dlg__box">
+    <div class="city-dlg__top">
+      <div>
+        <p class="label label--accent">{t.kicker} · <span data-city-count>0</span></p>
+        <h2 class="h-lg" id="city-dlg-title" data-city-title>İstanbul</h2>
+        <p class="city-dlg__note" data-city-note></p>
+      </div>
+      <div class="city-dlg__actions">
+        <a class="pill pill--solid city-dlg__gal" href={galleryBase} data-city-gal>{t.openGallery} →</a>
+        <button type="button" class="city-dlg__close" aria-label={t.close} data-city-close>×</button>
+      </div>
+    </div>
+
+    <div class="city-dlg__tabs" role="tablist">
+      {sortedCities.map((c) => {
+        const cnt = byCity[c]?.length ?? 0;
+        return (
+          <button
+            type="button"
+            class:list={['city-tab', { 'has-photos': cnt > 0 }]}
+            data-city-switch={c}
+          >
+            <span>{c}</span>
+            {cnt > 0 && <b>{cnt}</b>}
+          </button>
+        );
+      })}
+    </div>
+
+    <div class="city-dlg__body" data-city-body>
+      <ul class="city-grid" role="list" data-city-grid></ul>
+
+      <div class="city-empty" hidden data-city-empty>
+        <p class="serif city-empty__title">{t.emptyTitle}</p>
+        <p class="city-empty__sub">{t.emptySub}</p>
+        <div class="city-empty__jumps">
+          {citiesWithPhotos.map((c) => (
+            <button type="button" class="pill" data-city-switch={c}>
+              {c} ({byCity[c].length}) →
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div class="city-zoom" hidden data-city-zoom>
+      <button type="button" class="city-zoom__back" data-zoom-close>← {lang === 'tr' ? 'Şehir albümüne dön' : 'Back to city album'}</button>
+      <div class="city-zoom__stage">
+        <button type="button" class="city-zoom__nav" data-zoom-prev aria-label="Previous">‹</button>
+        <img alt="" data-zoom-img />
+        <button type="button" class="city-zoom__nav" data-zoom-next aria-label="Next">›</button>
+      </div>
+      <p class="city-zoom__cap" data-zoom-cap></p>
+    </div>
+  </div>
+</dialog>
+
+<script type="application/json" is:inline data-city-payload set:html={JSON.stringify(payload)}></script>
+
+<style>
+  .city-dlg {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--text);
+    width: min(1080px, 94vw);
+    max-width: 94vw;
+    max-height: 90vh;
+    border-radius: 20px;
+  }
+  .city-dlg::backdrop {
+    background: rgba(10, 16, 15, 0.86);
+    backdrop-filter: blur(8px);
+  }
+  .city-dlg__box {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.85);
+  }
+  .city-dlg__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .city-dlg__note {
+    margin: 0.45rem 0 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+    max-width: 42rem;
+  }
+  .city-dlg__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-shrink: 0;
+  }
+  .city-dlg__gal {
+    padding: 0.6rem 1.05rem;
+    font-size: 0.85rem;
+  }
+  .city-dlg__close {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--text);
+    font-size: 1.4rem;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background 0.2s, color 0.2s;
+  }
+  .city-dlg__close:hover {
+    background: var(--accent);
+    color: var(--ink);
+    border-color: var(--accent);
+  }
+
+  .city-dlg__tabs {
+    display: flex;
+    gap: 0.45rem;
+    overflow-x: auto;
+    padding: 0.85rem 0;
+    margin-top: 0.75rem;
+    border-block: 1px solid var(--line);
+    scrollbar-width: thin;
+  }
+  .city-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.42rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    font: 600 0.82rem/1 var(--sans);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .city-tab.has-photos {
+    color: var(--text);
+    border-color: rgba(111, 168, 160, 0.4);
+  }
+  .city-tab b {
+    font-size: 0.72rem;
+    color: var(--accent);
+  }
+  .city-tab:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .city-tab.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+  .city-tab.is-active b {
+    color: var(--ink);
+  }
+
+  .city-dlg__body {
+    overflow-y: auto;
+    margin-top: 1rem;
+    padding-right: 0.25rem;
+    flex: 1;
+  }
+  .city-grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 1rem;
+  }
+  .city-grid :global(li) {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    cursor: pointer;
+    transition: transform 0.25s, border-color 0.25s;
+  }
+  .city-grid :global(li:hover) {
+    transform: translateY(-3px);
+    border-color: rgba(224, 122, 79, 0.6);
+  }
+  .city-grid :global(.cg-img) {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: #0e1716;
+  }
+  .city-grid :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+  .city-grid :global(li:hover img) {
+    transform: scale(1.05);
+  }
+  .city-grid :global(p) {
+    margin: 0;
+    padding: 0.65rem 0.8rem;
+    font-size: 0.82rem;
+    color: var(--text);
+    line-height: 1.35;
+  }
+
+  .city-empty {
+    padding: 2.5rem 1rem;
+    text-align: center;
+  }
+  .city-empty[hidden] { display: none; }
+  .city-empty__title {
+    font-size: 1.45rem;
+    margin: 0;
+    color: var(--paper);
+  }
+  .city-empty__sub {
+    color: var(--muted);
+    margin: 0.6rem 0 1.4rem;
+    font-size: 0.95rem;
+  }
+  .city-empty__jumps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+  .city-empty__jumps button {
+    background: var(--bg-2);
+    color: var(--text);
+    cursor: pointer;
+    font-family: var(--sans);
+  }
+  .city-empty__jumps button:hover {
+    background: var(--accent);
+    color: var(--ink);
+    border-color: var(--accent);
+  }
+
+  .city-zoom {
+    margin-top: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    overflow: hidden;
+    flex: 1;
+  }
+  .city-zoom[hidden] { display: none; }
+  .city-zoom__back {
+    align-self: flex-start;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 0.4rem 0.9rem;
+    font: 600 0.82rem/1 var(--sans);
+    cursor: pointer;
+  }
+  .city-zoom__back:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .city-zoom__stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-height: 56vh;
+  }
+  .city-zoom__stage img {
+    max-height: 56vh;
+    max-width: calc(100% - 5.5rem);
+    border-radius: 12px;
+    object-fit: contain;
+  }
+  .city-zoom__nav {
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--text);
+    font-size: 1.35rem;
+    cursor: pointer;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .city-zoom__nav:hover { background: var(--accent); color: var(--ink); }
+  .city-zoom__nav[data-zoom-prev] { left: 0; }
+  .city-zoom__nav[data-zoom-next] { right: 0; }
+  .city-zoom__cap {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  @media (max-width: 640px) {
+    .city-dlg__gal { display: none; }
+    .city-grid { grid-template-columns: repeat(2, 1fr); gap: 0.65rem; }
+  }
+</style>
+
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('[data-city-dlg]');
+  const raw = document.querySelector<HTMLScriptElement>('[data-city-payload]')?.textContent;
+  if (dlg && raw) {
+    const data = JSON.parse(raw) as {
+      notes: Record<string, string>;
+      photosUnit: string;
+      galleryBase: string;
+      byCity: Record<string, { caption: string; thumb: string; full: string }[]>;
+    };
+
+    const titleEl = dlg.querySelector<HTMLElement>('[data-city-title]')!;
+    const noteEl = dlg.querySelector<HTMLElement>('[data-city-note]')!;
+    const countEl = dlg.querySelector<HTMLElement>('[data-city-count]')!;
+    const galLink = dlg.querySelector<HTMLAnchorElement>('[data-city-gal]')!;
+    const bodyEl = dlg.querySelector<HTMLElement>('[data-city-body]')!;
+    const gridEl = dlg.querySelector<HTMLUListElement>('[data-city-grid]')!;
+    const emptyEl = dlg.querySelector<HTMLElement>('[data-city-empty]')!;
+    const zoomEl = dlg.querySelector<HTMLElement>('[data-city-zoom]')!;
+    const zoomImg = dlg.querySelector<HTMLImageElement>('[data-zoom-img]')!;
+    const zoomCap = dlg.querySelector<HTMLElement>('[data-zoom-cap]')!;
+
+    let activePhotos: { caption: string; thumb: string; full: string }[] = [];
+    let zoomIdx = 0;
+
+    const showZoom = (idx: number) => {
+      if (!activePhotos.length) return;
+      zoomIdx = (idx + activePhotos.length) % activePhotos.length;
+      const p = activePhotos[zoomIdx];
+      zoomImg.src = p.full;
+      zoomImg.alt = p.caption;
+      zoomCap.textContent = `${zoomIdx + 1} / ${activePhotos.length} · ${p.caption}`;
+      bodyEl.hidden = true;
+      zoomEl.hidden = false;
+    };
+
+    const closeZoom = () => {
+      zoomEl.hidden = true;
+      bodyEl.hidden = false;
+    };
+
+    const renderCity = (city: string) => {
+      closeZoom();
+      activePhotos = data.byCity[city] ?? [];
+      titleEl.textContent = city;
+      noteEl.textContent = data.notes[city] ?? '';
+      countEl.textContent = `${activePhotos.length} ${data.photosUnit}`;
+      galLink.href = activePhotos.length
+        ? `${data.galleryBase}?city=${encodeURIComponent(city)}`
+        : data.galleryBase;
+
+      dlg.querySelectorAll<HTMLButtonElement>('.city-tab').forEach((tab) => {
+        const on = tab.dataset.citySwitch === city;
+        tab.classList.toggle('is-active', on);
+      });
+
+      gridEl.innerHTML = '';
+      if (activePhotos.length > 0) {
+        emptyEl.hidden = true;
+        gridEl.hidden = false;
+        activePhotos.forEach((p, idx) => {
+          const li = document.createElement('li');
+          const imgWrap = document.createElement('div');
+          imgWrap.className = 'cg-img';
+          const img = document.createElement('img');
+          img.src = p.thumb;
+          img.alt = p.caption;
+          img.loading = idx < 8 ? 'eager' : 'lazy';
+          imgWrap.appendChild(img);
+          const cap = document.createElement('p');
+          cap.textContent = p.caption;
+          li.append(imgWrap, cap);
+          li.addEventListener('click', () => showZoom(idx));
+          gridEl.appendChild(li);
+        });
+        bodyEl.scrollTop = 0;
+      } else {
+        gridEl.hidden = true;
+        emptyEl.hidden = false;
+      }
+    };
+
+    const openCity = (city: string) => {
+      renderCity(city);
+      if (!dlg.open) dlg.showModal();
+    };
+
+    document.addEventListener('click', (e) => {
+      const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-open-city]');
+      if (!target) return;
+      e.preventDefault();
+      const city = target.dataset.openCity;
+      if (city) openCity(city);
+    });
+
+    dlg.querySelectorAll<HTMLElement>('[data-city-switch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const c = btn.dataset.citySwitch;
+        if (c) renderCity(c);
+      });
+    });
+
+    dlg.querySelector('[data-city-close]')?.addEventListener('click', () => dlg.close());
+    dlg.querySelector('[data-zoom-close]')?.addEventListener('click', closeZoom);
+    dlg.querySelector('[data-zoom-prev]')?.addEventListener('click', () => showZoom(zoomIdx - 1));
+    dlg.querySelector('[data-zoom-next]')?.addEventListener('click', () => showZoom(zoomIdx + 1));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    window.addEventListener('keydown', (e) => {
+      if (!dlg.open || zoomEl.hidden) return;
+      if (e.key === 'ArrowLeft') showZoom(zoomIdx - 1);
+      if (e.key === 'ArrowRight') showZoom(zoomIdx + 1);
+    });
+  }
+</script>

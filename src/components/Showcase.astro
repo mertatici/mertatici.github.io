@@ -1,0 +1,204 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { content, galleryItems, type Lang } from '../i18n/content';
+import { pathFor } from '../i18n/paths';
+import { photo } from '../i18n/photos';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = content[lang].showcase;
+const galleryHref = pathFor(lang, 'gallery');
+
+// Build a rich pool of standout non-Atatürk items to randomize on every visit
+const poolItems = await Promise.all(
+  galleryItems
+    .filter((g) => g.featured && g.key !== t.fixedItem.key)
+    .map(async (g) => {
+      const opt = await getImage({ src: photo(g.key), width: 820, format: 'webp' });
+      return {
+        key: g.key,
+        src: opt.src,
+        tag: g.city,
+        caption: g[lang],
+      };
+    }),
+);
+---
+<section class="section showcase" data-showcase>
+  <div class="wrap">
+    <div class="showcase__head">
+      <div>
+        <p class="label label--accent">10 · {t.label}</p>
+        <h2 class="h-lg" data-reveal>{t.title}</h2>
+        <p class="showcase__lead" data-reveal>{t.lead}</p>
+      </div>
+      <a class="pill pill--solid" href={galleryHref} data-reveal>
+        {t.cta} ({galleryItems.length}) →
+      </a>
+    </div>
+
+    <ul class="mosaic" role="list">
+      <!-- Fixed slot: Atatürk never changes on reload -->
+      <li class="card card--fixed" data-reveal>
+        <a href={`${galleryHref}?city=${encodeURIComponent('Ankara')}`} class="card__link">
+          <div class="card__media">
+            <Image
+              src={photo(t.fixedItem.key)}
+              alt={t.fixedItem.caption}
+              widths={[420, 760]}
+              sizes="(max-width: 680px) 92vw, (max-width: 1020px) 46vw, 32vw"
+            />
+          </div>
+          <div class="card__meta">
+            <span class="card__tag">{t.fixedItem.tag}</span>
+            <p class="card__cap">{t.fixedItem.caption}</p>
+          </div>
+        </a>
+      </li>
+
+      <!-- Dynamic slots: randomized from pool on every page visit -->
+      {t.initialItems.map((item) => (
+        <li class="card" data-showcase-slot data-reveal>
+          <a href={`${galleryHref}?city=${encodeURIComponent(item.tag)}`} class="card__link" data-slot-link>
+            <div class="card__media">
+              <Image
+                src={photo(item.key)}
+                alt={item.caption}
+                widths={[420, 760]}
+                sizes="(max-width: 680px) 92vw, (max-width: 1020px) 46vw, 32vw"
+                data-slot-img
+              />
+            </div>
+            <div class="card__meta">
+              <span class="card__tag" data-slot-tag>{item.tag}</span>
+              <p class="card__cap" data-slot-cap>{item.caption}</p>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script type="application/json" is:inline data-showcase-pool set:html={JSON.stringify({ galleryHref, poolItems })}></script>
+
+<style>
+  .showcase { border-top: 1px solid var(--line); }
+  .showcase__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem 2rem;
+  }
+  .showcase__lead {
+    color: var(--muted);
+    max-width: 38rem;
+    font-size: 1.08rem;
+    margin: 1.1rem 0 0;
+  }
+
+  .mosaic {
+    list-style: none;
+    padding: 0;
+    margin: clamp(2.5rem, 6vw, 4rem) 0 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+  }
+  .card__link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    text-decoration: none;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .card--fixed .card__link {
+    border-color: rgba(224, 122, 79, 0.42);
+  }
+  .card__link:hover {
+    border-color: rgba(224, 122, 79, 0.7);
+    transform: translateY(-4px);
+  }
+  .card__media {
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: #0f1817;
+  }
+  .card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.75s ease, filter 0.4s;
+  }
+  .card__link:hover .card__media img {
+    transform: scale(1.05);
+    filter: brightness(1.05);
+  }
+  .card__meta {
+    padding: 0.9rem 1.05rem 1.05rem;
+    display: grid;
+    gap: 0.25rem;
+  }
+  .card__tag {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .card__cap {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  @media (max-width: 920px) {
+    .mosaic { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 580px) {
+    .mosaic { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  const raw = document.querySelector<HTMLScriptElement>('[data-showcase-pool]')?.textContent;
+  const slots = Array.from(document.querySelectorAll<HTMLElement>('[data-showcase-slot]'));
+  if (raw && slots.length > 0) {
+    const { galleryHref, poolItems } = JSON.parse(raw) as {
+      galleryHref: string;
+      poolItems: { key: string; src: string; tag: string; caption: string }[];
+    };
+
+    // Fisher-Yates shuffle on every page load so the 5 non-Atatürk cards are always fresh & non-repeating
+    const shuffled = [...poolItems];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    const picked = shuffled.slice(0, slots.length);
+    slots.forEach((slot, idx) => {
+      const item = picked[idx];
+      if (!item) return;
+      const img = slot.querySelector<HTMLImageElement>('[data-slot-img]');
+      const tag = slot.querySelector<HTMLElement>('[data-slot-tag]');
+      const cap = slot.querySelector<HTMLElement>('[data-slot-cap]');
+      const link = slot.querySelector<HTMLAnchorElement>('[data-slot-link]');
+      if (img) {
+        img.removeAttribute('srcset');
+        img.src = item.src;
+        img.alt = item.caption;
+      }
+      if (tag) tag.textContent = item.tag;
+      if (cap) cap.textContent = item.caption;
+      if (link) link.href = `${galleryHref}?city=${encodeURIComponent(item.tag)}`;
+    });
+  }
+</script>

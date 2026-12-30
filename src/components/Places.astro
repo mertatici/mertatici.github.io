@@ -1,0 +1,98 @@
+---
+import { content, cities, galleryItems, type Lang } from '../i18n/content';
+interface Props { lang: Lang }
+const t = content[Astro.props.lang];
+const strip = [...cities, ...cities];
+const cityCounts: Record<string, number> = {};
+for (const g of galleryItems) {
+  cityCounts[g.city] = (cityCounts[g.city] ?? 0) + 1;
+}
+---
+<!-- 10 Off the clock (quote strip) -->
+<section class="offclock" aria-label={t.offclock.label}>
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee__track">
+      {strip.map((c) => <span>{c} <i>✦</i></span>)}
+    </div>
+  </div>
+  <div class="wrap">
+    <figure class="quote" data-reveal>
+      <p class="label label--accent">12 · {t.offclock.label}</p>
+      <blockquote class="h-lg serif">“{t.offclock.quote}”</blockquote>
+      <figcaption>— {t.offclock.by}</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 11 Places -->
+<section class="section places">
+  <div class="wrap">
+    <p class="label label--accent">13 · {t.places.label}</p>
+    <h2 class="h-lg" data-reveal>{t.places.title}</h2>
+    <p class="places__hint" data-reveal>{t.places.hint}</p>
+    <ol class="cities" role="list">
+      {cities.map((c, i) => {
+        const cnt = cityCounts[c] ?? 0;
+        return (
+          <li data-reveal>
+            <button type="button" class="city-row" data-open-city={c}>
+              <span class="city-row__idx">{String(i + 1).padStart(2, '0')}</span>
+              <span class="city-row__name">{c}</span>
+              {cnt > 0 && <b class="city-row__cnt">{cnt}</b>}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+    <p class="places__next serif" data-reveal>{t.places.next}</p>
+  </div>
+</section>
+
+<style>
+  .offclock { padding-block: clamp(3rem, 8vw, 6rem); overflow: hidden; }
+  .marquee { border-block: 1px solid var(--line); padding-block: 1rem; overflow: hidden; }
+  .marquee__track { display: flex; gap: 2rem; width: max-content; animation: marquee 45s linear infinite; font-family: var(--serif); font-size: clamp(1.6rem, 1rem + 2.5vw, 3rem); white-space: nowrap; }
+  .marquee__track i { color: var(--accent); font-style: normal; font-size: 0.6em; vertical-align: middle; margin-left: 2rem; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  .quote { margin: clamp(3rem, 8vw, 5rem) 0 0; max-width: 58rem; }
+  .quote blockquote { margin: 1.25rem 0 0; font-style: italic; }
+  .quote figcaption { margin: 1.5rem 0 0; color: var(--muted); font-weight: 600; }
+
+  .places { border-top: 1px solid var(--line); }
+  .places__hint { color: var(--muted); margin: 0.85rem 0 0; font-size: 0.98rem; }
+  .cities { list-style: none; padding: 0; margin: clamp(2rem, 5vw, 3.25rem) 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); column-gap: 2rem; }
+  .cities li { border-bottom: 1px solid var(--line); }
+  .city-row {
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.9rem 0.25rem;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--serif);
+    font-size: clamp(1.3rem, 1rem + 1vw, 1.9rem);
+    text-align: left;
+    cursor: pointer;
+    transition: color 0.2s, transform 0.2s;
+  }
+  .city-row:hover { color: var(--accent); transform: translateX(4px); }
+  .city-row__idx { font-family: var(--sans); font-size: 0.75rem; color: var(--accent); font-weight: 700; min-width: 1.6rem; }
+  .city-row__name { flex: 1; }
+  .city-row__cnt {
+    font-family: var(--sans);
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.18rem 0.52rem;
+    border-radius: 999px;
+    border: 1px solid rgba(224, 122, 79, 0.45);
+    color: var(--accent);
+  }
+  .city-row:hover .city-row__cnt {
+    background: var(--accent);
+    color: var(--ink);
+  }
+  .places__next { margin-top: 2.5rem; font-style: italic; color: var(--sea); font-size: clamp(1.2rem, 1rem + 0.8vw, 1.6rem); }
+  @media (prefers-reduced-motion: reduce) { .marquee__track { animation: none; } }
+</style>

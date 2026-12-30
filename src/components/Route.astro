@@ -1,0 +1,51 @@
+---
+import { Image } from 'astro:assets';
+import { content, type Lang } from '../i18n/content';
+import { photo } from '../i18n/photos';
+interface Props { lang: Lang }
+const t = content[Astro.props.lang].route;
+const stopPhotos = ['parrot-boat', 'mert-suit', 'mert-mountain', 'mert-stage'];
+---
+<section class="section route" id="route">
+  <div class="wrap">
+    <div class="route__head">
+      <p class="label label--accent">08 · {t.label}</p>
+      <h2 class="h-lg" data-reveal>{t.title}</h2>
+    </div>
+    <ol class="stops" role="list">
+      <span class="stops__line" aria-hidden="true"><span data-route-line></span></span>
+      {t.stops.map((s, i) => (
+        <li class="stop" data-reveal>
+          <div class="stop__dot" aria-hidden="true">{String(i + 1).padStart(2, '0')}</div>
+          <div class="stop__body">
+            <p class="label">{s.when}</p>
+            <h3 class="h-md">{s.role}</h3>
+            <p class="stop__where">{s.where}</p>
+            <ul>{s.points.map((pt) => <li>{pt}</li>)}</ul>
+          </div>
+          <div class="stop__img">
+            <Image src={photo(stopPhotos[i])} alt="" widths={[240, 420]} sizes="(max-width: 760px) 40vw, 14rem" />
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .route { background: var(--bg-2); }
+  .stops { list-style: none; margin: clamp(3rem, 7vw, 5rem) 0 0; padding: 0; position: relative; display: grid; gap: clamp(2.5rem, 6vw, 4rem); }
+  .stops__line { position: absolute; left: 1.5rem; top: 0.5rem; bottom: 0.5rem; width: 2px; background: repeating-linear-gradient(to bottom, var(--line) 0 8px, transparent 8px 16px); }
+  .stops__line span { position: absolute; inset: 0 0 auto 0; height: 0%; background: var(--accent); }
+  .stop { display: grid; grid-template-columns: 3rem 1fr 14rem; gap: clamp(1.25rem, 4vw, 3rem); align-items: start; position: relative; }
+  .stop__dot { width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 0.85rem; position: relative; z-index: 1; }
+  .stop__body .label { margin: 0.4rem 0 0.4rem; }
+  .stop__where { color: var(--sea); margin: 0.35rem 0 0.8rem; font-weight: 600; }
+  .stop__body ul { margin: 0; padding-left: 1.1rem; color: var(--muted); display: grid; gap: 0.35rem; }
+  .stop__img { border-radius: 12px; overflow: hidden; aspect-ratio: 4/5; }
+  .stop__img img { width: 100%; height: 100%; object-fit: cover; }
+  @media (max-width: 760px) {
+    .stop { grid-template-columns: 3rem 1fr; }
+    .stop__img { grid-column: 2; width: 60%; }
+  }
+</style>

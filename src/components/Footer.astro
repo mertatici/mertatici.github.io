@@ -1,0 +1,194 @@
+---
+import { content, contact, type Lang } from '../i18n/content';
+import { pathFor } from '../i18n/paths';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = content[lang];
+const year = new Date().getFullYear();
+---
+<footer class="foot" id="contact">
+  <div class="wrap">
+    <p class="label label--accent">{t.nav.contact}</p>
+    <h2 class="h-lg foot__lead" data-reveal>{t.footer.lead}</h2>
+
+    <div class="contact-cards" data-reveal>
+      <a
+        class="contact-card contact-card--mail"
+        href={contact.emailComposeUrl}
+        target="_blank"
+        rel="noopener"
+        data-mail-link={contact.email}
+      >
+        <span class="contact-card__icon" aria-hidden="true">✉</span>
+        <span class="contact-card__body">
+          <strong>{t.workMenu.emailLabel}</strong>
+          <small>{contact.email}</small>
+        </span>
+        <span class="contact-card__arrow" aria-hidden="true">↗</span>
+      </a>
+
+      <a
+        class="contact-card contact-card--ig"
+        href={`https://www.instagram.com/${contact.instagram}/`}
+        target="_blank"
+        rel="me noopener"
+      >
+        <span class="contact-card__icon" aria-hidden="true">◎</span>
+        <span class="contact-card__body">
+          <strong>Instagram</strong>
+          <small>@{contact.instagram}</small>
+        </span>
+        <span class="contact-card__arrow" aria-hidden="true">↗</span>
+      </a>
+
+      {contact.cv && (
+        <a class="contact-card contact-card--cv" href={contact.cv} download="Mustafa-Mert-Atici-CV.pdf">
+          <span class="contact-card__icon" aria-hidden="true">↓</span>
+          <span class="contact-card__body">
+            <strong>{t.footer.cta2}</strong>
+            <small>PDF · Özgeçmiş</small>
+          </span>
+          <span class="contact-card__arrow" aria-hidden="true">PDF</span>
+        </a>
+      )}
+    </div>
+
+    <div class="foot__grid">
+      <div>
+        <p class="label">{lang === 'tr' ? 'E-posta' : 'E-mail'}</p>
+        <a
+          class="foot__big"
+          href={contact.emailComposeUrl}
+          target="_blank"
+          rel="noopener"
+          data-mail-link={contact.email}
+        >{contact.email}</a>
+      </div>
+      <div>
+        <p class="label">{lang === 'tr' ? 'Sosyal medya' : 'Social'}</p>
+        <ul class="foot__list">
+          <li><a href={`https://www.instagram.com/${contact.instagram}/`} rel="me noopener" target="_blank">Instagram (@{contact.instagram}) ↗</a></li>
+          {contact.linkedin && <li><a href={contact.linkedin} rel="me noopener" target="_blank">LinkedIn ↗</a></li>}
+        </ul>
+      </div>
+      <div>
+        <p class="label">{t.footer.index}</p>
+        <ul class="foot__list">
+          <li><a href={pathFor(lang)}>{t.nav.home}</a></li>
+          <li><a href={pathFor(lang, 'about')}>{t.nav.about}</a></li>
+          <li><a href={pathFor(lang, 'gallery')}>{t.nav.gallery}</a></li>
+        </ul>
+      </div>
+      <div class="foot__top">
+        <a href="#main" data-top>{t.footer.back} ↑</a>
+      </div>
+    </div>
+
+    <p class="foot__name serif" aria-hidden="true">Mert Atıcı</p>
+    <div class="foot__base">
+      <span>© {year} {t.footer.rights}</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    document.querySelectorAll<HTMLAnchorElement>('[data-mail-link]').forEach((a) => {
+      const addr = a.dataset.mailLink;
+      if (addr) {
+        a.href = `mailto:${addr}`;
+        a.removeAttribute('target');
+      }
+    });
+  }
+</script>
+
+<style>
+  .foot { background: var(--bg-2); padding-block: clamp(4.5rem, 10vw, 8rem) 2rem; border-top: 1px solid var(--line); overflow-x: clip; }
+  .foot__lead { max-width: 16ch; margin-top: 1rem; }
+
+  .contact-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 21rem));
+    gap: 1rem;
+    margin-top: 2.25rem;
+  }
+  .contact-card {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem 1.25rem;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    text-decoration: none;
+    color: var(--text);
+    transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
+  }
+  .contact-card--mail {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+  .contact-card--mail:hover {
+    background: var(--paper);
+    border-color: var(--paper);
+    transform: translateY(-3px);
+  }
+  .contact-card--ig:hover,
+  .contact-card--cv:hover {
+    border-color: var(--accent);
+    background: rgba(224, 122, 79, 0.14);
+    transform: translateY(-3px);
+  }
+  .contact-card__icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .contact-card--mail .contact-card__icon {
+    background: rgba(29, 36, 34, 0.12);
+    border-color: rgba(29, 36, 34, 0.22);
+  }
+  .contact-card__body {
+    display: grid;
+    gap: 0.12rem;
+    flex: 1;
+    min-width: 0;
+  }
+  .contact-card__body strong {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .contact-card__body small {
+    font-size: 0.8rem;
+    opacity: 0.82;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .contact-card__arrow {
+    font-size: 1.05rem;
+    font-weight: 700;
+    opacity: 0.8;
+  }
+
+  .foot__grid { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: clamp(3.5rem, 8vw, 6rem); padding-top: 2rem; border-top: 1px solid var(--line); }
+  .foot__grid .label { margin: 0 0 0.6rem; }
+  .foot__big { font-family: var(--serif); font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem); text-decoration: none; overflow-wrap: anywhere; }
+  .foot__big:hover { color: var(--accent); }
+  .foot__list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
+  .foot__list a { text-decoration: none; }
+  .foot__list a:hover { color: var(--accent); }
+  .foot__top { align-self: end; justify-self: start; }
+  .foot__top a { text-decoration: none; font-weight: 600; }
+  .foot__name { font-size: clamp(3.5rem, 17vw, 15rem); line-height: 0.85; margin: clamp(3rem, 8vw, 5rem) 0 0; letter-spacing: -0.04em; color: var(--paper); opacity: 0.9; white-space: nowrap; }
+  .foot__base { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; font-size: 0.8rem; color: var(--muted); }
+</style>
