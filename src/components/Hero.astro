@@ -51,8 +51,38 @@ for (const g of galleryItems) {
       <h1 id="hero-name" data-hero-title><span>Mustafa</span> <span><em>Mert</em> Atıcı</span></h1>
       <p class="role" data-hero-in><strong>{t.role}</strong><br />{t.place}</p>
       <p class="serif tag" data-hero-in>{t.tagline}</p>
-      <p class="hint" data-hero-in><i aria-hidden="true"></i>{t.scroll}</p>
+      <p class="hint" data-hero-in><i data-f="runway" aria-hidden="true"></i>{t.scroll}</p>
     </div>
+
+    <svg class="takeoff" data-f="takeoff" aria-hidden="true">
+      <path class="takeoff__trail" data-f="trail" fill="none" />
+      <g class="takeoff__jet" data-f="jet">
+        <!-- Soft drop shadow -->
+        <g transform="translate(2, 6)" opacity="0.18" fill="#1d2422">
+          <path d="M20 0 C14 -2.3 6 -2.6 -14 -2.1 L-20 -0.8 L-20 0.8 L-14 2.1 C6 2.6 14 2.3 20 0 Z" />
+          <path d="M3 -1.8 L-6 -18.5 L-10.5 -18.5 L-5 -1.8 Z" />
+          <path d="M3 1.8 L-6 18.5 L-10.5 18.5 L-5 1.8 Z" />
+          <path d="M-13 -1.4 L-19 -8.2 L-21.5 -8.2 L-18 -1.2 Z" />
+          <path d="M-13 1.4 L-19 8.2 L-21.5 8.2 L-18 1.2 Z" />
+        </g>
+        <!-- Twin under-wing engines (terracotta) -->
+        <rect x="-2" y="-9.2" width="5.6" height="2.4" rx="1.1" fill="#e07a4f" />
+        <rect x="-2" y="6.8" width="5.6" height="2.4" rx="1.1" fill="#e07a4f" />
+        <!-- Swept main wings (ivory + terracotta wingtips) -->
+        <path d="M4 -1.6 L-5.8 -19 L-10.2 -19 L-4.8 -1.6 Z" fill="#fffaf0" stroke="#1d242233" stroke-width="0.6" />
+        <path d="M4 1.6 L-5.8 19 L-10.2 19 L-4.8 1.6 Z" fill="#fffaf0" stroke="#1d242233" stroke-width="0.6" />
+        <path d="M-4.6 -16.2 L-5.8 -19 L-10.2 -19 L-9.3 -16.2 Z" fill="#e07a4f" />
+        <path d="M-4.6 16.2 L-5.8 19 L-10.2 19 L-9.3 16.2 Z" fill="#e07a4f" />
+        <!-- Tail stabilizers (terracotta) -->
+        <path d="M-13 -1.3 L-19.2 -8.4 L-21.8 -8.4 L-18 -1.1 Z" fill="#e07a4f" />
+        <path d="M-13 1.3 L-19.2 8.4 L-21.8 8.4 L-18 1.1 Z" fill="#e07a4f" />
+        <!-- Fuselage -->
+        <path d="M21 0 C15 -2.5 6 -2.7 -14 -2.1 L-21 -0.7 L-21 0.7 L-14 2.1 C6 2.7 15 2.5 21 0 Z" fill="#fffaf0" stroke="#1d242238" stroke-width="0.65" />
+        <!-- Cockpit window & vertical tail fin stripe -->
+        <path d="M14.2 -1.3 C16.3 -0.9 17.5 -0.4 17.5 0 C17.5 0.4 16.3 0.9 14.2 1.3 L12.8 0.9 C13.7 0.5 14 0.2 14 0 C14 -0.2 13.7 -0.5 12.8 -0.9 Z" fill="#2f6a83" />
+        <path d="M-13.5 0 L-20.8 0" stroke="#b84c22" stroke-width="1.5" stroke-linecap="round" />
+      </g>
+    </svg>
 
     <figure class="still"><Image src={fallback} alt={f.mapAlt} widths={[640, 1280, 1920]} sizes="100vw" loading="lazy" /></figure>
 
@@ -87,7 +117,7 @@ for (const g of galleryItems) {
 <style>
   .flight { --cabin: #e9dfcc; color: var(--ink); background: var(--cabin); }
   .stage { position: relative; display: flow-root; }
-  canvas, .labels, .skipflight { display: none; }
+  canvas, .labels, .skipflight, .takeoff { display: none; }
 
   .hole { position: relative; width: min(30vw, 46svh); height: min(43vw, 66svh); border-radius: 46% / 36%; }
   .hole :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
@@ -102,9 +132,8 @@ for (const g of galleryItems) {
   .role { margin: 1.6rem 0 0; color: #4b5450; }
   .role strong { color: var(--ink); }
   .tag { margin: 1rem 0 0; font-size: clamp(1.15rem, 1rem + 0.6vw, 1.5rem); line-height: 1.35; max-width: 26ch; }
-  .hint { display: none; align-items: center; gap: 0.75rem; margin: 2.2rem 0 0; font-weight: 700; }
-  .hint i { width: 1px; height: 40px; background: currentColor; transform-origin: top; animation: drop 2s infinite; }
-  @keyframes drop { 0% { transform: scaleY(0); } 60%, 100% { transform: scaleY(1); } }
+  .hint { display: none; align-items: center; gap: 0.9rem; margin: 2.2rem 0 0; font-weight: 700; }
+  .hint i { position: relative; width: 2px; height: 48px; border-radius: 2px; background: linear-gradient(to top, #b84c22 0%, #1d242255 100%); }
 
   .still { margin: 0; }
   .still :global(img) { width: 100%; }
@@ -162,6 +191,9 @@ for (const g of galleryItems) {
   :global(.flight-live) .pass { position: absolute; left: 0; right: 0; bottom: clamp(14px, 3vh, 32px); margin-block: 0; opacity: 0; pointer-events: none; }
   :global(.flight-live) .pass.is-clickable { pointer-events: auto; }
   :global(.flight-live) .labels { display: block; position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+  :global(.flight-live) .takeoff { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
+  .takeoff__trail { stroke: #c95f33; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 5 7; opacity: 0; }
+  .takeoff__jet { will-change: transform, opacity; }
   :global(.flight-live) .skipflight { display: grid; place-items: center; position: absolute; z-index: 7; right: max(var(--pad), calc(50vw - var(--max) / 2 + var(--pad))); bottom: clamp(14px, 3vh, 32px); min-height: 44px; padding: 0 1.2rem; border-radius: 99px; background: #14201fe8; color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.95rem; }
 
   .labels .pin {
