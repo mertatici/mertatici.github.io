@@ -12,9 +12,23 @@ const t = content[lang].skills;
       <h2 class="h-lg" data-reveal>{t.title}</h2>
       <p class="skills__lead" data-reveal>{t.lead}</p>
     </div>
-    <ul class="tags" role="list">
-      {t.tags.map((tag, i) => <li data-tag style={`--d:${i}`}>{tag}</li>)}
-    </ul>
+  </div>
+
+  <ul class="sr-only" role="list">
+    {t.tags.map((tag) => <li>{tag}</li>)}
+  </ul>
+
+  <div class="skills__marquee" aria-hidden="true">
+    <div class="skills__track">
+      {[0, 1].map(() => (
+        <div class="skills__group">
+          {t.tags.map((tag) => <span>{tag} <i>✦</i></span>)}
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <div class="wrap">
     <div class="skills__foot" data-reveal>
       <p class="serif skills__motto">{t.motto}</p>
       <div class="skills__ctas">
@@ -26,14 +40,60 @@ const t = content[lang].skills;
 </section>
 
 <style>
+  .skills { overflow: hidden; }
   .skills__head { max-width: 46rem; }
   .skills__lead { color: var(--muted); font-size: 1.1rem; margin-top: 1.25rem; }
-  .tags { list-style: none; padding: 0; margin: clamp(2.5rem, 6vw, 4rem) 0 0; display: flex; flex-wrap: wrap; gap: 0.7rem; }
-  .tags li { padding: 0.7rem 1.25rem; border: 1px solid var(--line); border-radius: 999px; font-size: clamp(0.95rem, 0.85rem + 0.5vw, 1.3rem); font-family: var(--serif); transition: background 0.25s, color 0.25s, border-color 0.25s; }
-  .tags li:nth-child(3n + 1) { border-color: rgba(111, 168, 160, 0.5); }
-  .tags li:nth-child(5n + 2) { background: var(--paper); color: var(--ink); border-color: var(--paper); }
-  .tags li:hover { background: var(--accent); color: var(--ink); border-color: var(--accent); }
-  .skills__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem; margin-top: clamp(3rem, 7vw, 5rem); padding-top: 2rem; border-top: 1px solid var(--line); }
+  .skills__marquee {
+    margin-top: clamp(2.5rem, 6vw, 4rem);
+    border-block: 1px solid var(--line);
+    padding-block: 1rem;
+    overflow: hidden;
+  }
+  .skills__track {
+    display: flex;
+    width: max-content;
+    animation: skills-marquee 48s linear infinite;
+    font-family: var(--serif);
+    font-size: clamp(1.6rem, 1rem + 2.5vw, 3rem);
+    white-space: nowrap;
+  }
+  .skills__marquee:hover .skills__track {
+    animation-play-state: paused;
+  }
+  .skills__group {
+    display: flex;
+    gap: 2rem;
+    padding-right: 2rem;
+  }
+  .skills__group span {
+    transition: color 0.2s;
+  }
+  .skills__group span:hover {
+    color: var(--accent);
+  }
+  .skills__group i {
+    color: var(--accent);
+    font-style: normal;
+    font-size: 0.6em;
+    vertical-align: middle;
+    margin-left: 2rem;
+  }
+  @keyframes skills-marquee {
+    to { transform: translateX(-50%); }
+  }
+  .skills__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-top: clamp(2.5rem, 6vw, 4rem);
+  }
   .skills__motto { font-size: clamp(1.4rem, 1rem + 1.5vw, 2.2rem); font-style: italic; margin: 0; }
   .skills__ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .skills__track { animation: none; flex-wrap: wrap; width: auto; padding-inline: var(--pad); }
+    .skills__group:last-child { display: none; }
+    .skills__group { flex-wrap: wrap; }
+  }
 </style>
