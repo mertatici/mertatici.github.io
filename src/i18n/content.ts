@@ -42,7 +42,7 @@ const en = {
     description:
       'Portfolio of Mustafa Mert Atıcı, Tourism Guidance student at Gümüşhane University. Tour guiding, airport transfers and guest experience on the Antalya coast.',
   },
-  nav: { home: 'Home', about: 'About', gallery: 'Gallery', contact: 'Contact', switchLabel: 'TR', switchTitle: 'Türkçe' },
+  nav: { home: 'Home', about: 'About', gallery: 'Gallery', suggest: 'Suggest', panel: 'Panel', contact: 'Contact', switchLabel: 'TR', switchTitle: 'Türkçe' },
   workMenu: {
     emailLabel: 'Send e-mail',
   },
@@ -388,7 +388,7 @@ const tr: typeof en = {
     description:
       'Gümüşhane Üniversitesi Turizm Rehberliği öğrencisi Mustafa Mert Atıcı\'nın portfolyosu. Antalya kıyısında rehberlik, transfer ve misafir deneyimi.',
   },
-  nav: { home: 'Ana sayfa', about: 'Hakkımda', gallery: 'Galeri', contact: 'İletişim', switchLabel: 'EN', switchTitle: 'English' },
+  nav: { home: 'Ana sayfa', about: 'Hakkımda', gallery: 'Galeri', suggest: 'Öneri', panel: 'Panel', contact: 'İletişim', switchLabel: 'EN', switchTitle: 'English' },
   workMenu: {
     emailLabel: 'E-posta gönder',
   },

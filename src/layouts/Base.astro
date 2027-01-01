@@ -5,6 +5,7 @@ import { pathFor, other } from '../i18n/paths';
 import { photo } from '../i18n/photos';
 import { getImage } from 'astro:assets';
 import Footer from '../components/Footer.astro';
+import SuggestionModal from '../components/SuggestionModal.astro';
 
 interface Props {
   lang: Lang;
@@ -54,6 +55,8 @@ const alt = other(lang);
           <a href={pathFor(lang)} aria-current={page === '' ? 'page' : undefined}>{t.nav.home}</a>
           <a href={pathFor(lang, 'about')} aria-current={page === 'about' ? 'page' : undefined}>{t.nav.about}</a>
           <a href={pathFor(lang, 'gallery')} aria-current={page === 'gallery' ? 'page' : undefined}>{t.nav.gallery}</a>
+          <button type="button" class="top__nav-btn" data-open-suggest>{t.nav.suggest}</button>
+          <a href={pathFor(lang, 'panel')} aria-current={page === 'panel' ? 'page' : undefined}>{t.nav.panel}</a>
           <a class="top__cta" href="#contact">{t.nav.contact}</a>
         </nav>
         <span class="top__sep" aria-hidden="true"></span>
@@ -66,6 +69,7 @@ const alt = other(lang);
       <slot />
     </main>
     <Footer lang={lang} />
+    <SuggestionModal lang={lang} />
     <script>
       import '../scripts/motion.ts';
     </script>
@@ -132,15 +136,21 @@ const alt = other(lang);
     font-size: 0.86rem;
     font-weight: 600;
   }
-  .top__nav a {
+  .top__nav a,
+  .top__nav-btn {
     text-decoration: none;
     padding: 0.38rem 0.72rem;
     border-radius: 999px;
+    border: 0;
+    background: transparent;
+    font: inherit;
     color: rgba(242, 237, 228, 0.85);
     white-space: nowrap;
+    cursor: pointer;
     transition: background 0.2s, color 0.2s, box-shadow 0.2s, transform 0.18s;
   }
-  .top__nav a:hover {
+  .top__nav a:hover,
+  .top__nav-btn:hover {
     color: var(--text);
     background: rgba(242, 237, 228, 0.1);
   }
@@ -180,11 +190,14 @@ const alt = other(lang);
   .lang span { opacity: 0.58; }
   .lang span.on { opacity: 1; color: var(--accent); }
 
-  @media (max-width: 680px) {
+  @media (max-width: 780px) {
     .brand__name { display: none; }
     .top__sep:first-of-type { display: none; }
-    .top__bar { gap: 0.35rem; padding: 0.4rem 0.48rem; }
-    .top__nav a { padding: 0.34rem 0.5rem; font-size: 0.78rem; }
-    .top__nav a.top__cta { padding: 0.35rem 0.68rem; }
+    .top__bar { gap: 0.28rem; padding: 0.38rem 0.45rem; overflow-x: auto; scrollbar-width: none; }
+    .top__bar::-webkit-scrollbar { display: none; }
+    .top__nav { gap: 0.22rem; }
+    .top__nav a,
+    .top__nav-btn { padding: 0.32rem 0.46rem; font-size: 0.76rem; }
+    .top__nav a.top__cta { padding: 0.34rem 0.64rem; }
   }
 </style>
