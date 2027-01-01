@@ -60,19 +60,37 @@ async function sha256Hex(input: string): Promise<string> {
 }
 
 export async function fetchPublicIp(): Promise<string | null> {
-  const endpoints = [
-    'https://api.ipify.org',
-    'https://ipv4.icanhazip.com',
-    'https://api64.ipify.org',
+  const endpoints: { url: string; parse: (txt: string) => string | null }[] = [
+    {
+      url: 'https://cloudflare.com/cdn-cgi/trace',
+      parse: (txt) => {
+        const m = txt.match(/^ip=(.+)$/m);
+        return m ? m[1].trim() : null;
+      },
+    },
+    {
+      url: 'https://api.ipify.org',
+      parse: (txt) => txt.trim() || null,
+    },
+    {
+      url: 'https://ipwho.is/',
+      parse: (txt) => {
+        try {
+          return JSON.parse(txt)?.ip || null;
+        } catch {
+          return null;
+        }
+      },
+    },
   ];
-  for (const url of endpoints) {
+  for (const ep of endpoints) {
     try {
       const ctrl = new AbortController();
       const timer = window.setTimeout(() => ctrl.abort(), 4500);
-      const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+      const res = await fetch(ep.url, { signal: ctrl.signal, cache: 'no-store' });
       window.clearTimeout(timer);
       if (!res.ok) continue;
-      const ip = (await res.text()).trim();
+      const ip = ep.parse(await res.text());
       if (ip && ip.length <= 64) return ip;
     } catch {}
   }

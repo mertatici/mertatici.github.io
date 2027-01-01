@@ -117,16 +117,18 @@ async function fetchCloudDoc(): Promise<CloudInboxDoc> {
 }
 
 async function saveCloudDoc(doc: CloudInboxDoc): Promise<boolean> {
-  try {
-    const res = await fetch(CLOUD_INBOX_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify(doc),
-    });
-    return res.ok;
-  } catch {
-    return false;
+  const payload = new TextEncoder().encode(JSON.stringify(doc));
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(CLOUD_INBOX_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: payload,
+      });
+      if (res.ok) return true;
+    } catch {}
   }
+  return false;
 }
 
 let cachedPubKey: CryptoKey | null = null;
@@ -200,19 +202,33 @@ export async function submitSuggestion(input: {
   writeLocalItems(localCurrent);
 
   // Encrypt with RSA-2048 Public Key and push to shared Cloud Inbox
+  let cloudSaved = false;
   try {
     const env = await encryptSuggestion(item);
     const doc = await fetchCloudDoc();
     doc.envelopes = [env, ...doc.envelopes.filter((e) => e.id !== env.id)].slice(0, 400);
-    const saved = await saveCloudDoc(doc);
-    notifyLiveListeners();
-    if (saved) {
-      return { ok: true, mode: 'cloud' };
-    }
+    cloudSaved = await saveCloudDoc(doc);
   } catch {}
 
   notifyLiveListeners();
-  return { ok: true, mode: 'local' };
+  if (cloudSaved) {
+    return { ok: true, mode: 'cloud' };
+  }
+
+  const isLocalHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  if (isLocalHost) {
+    return { ok: true, mode: 'local' };
+  }
+  return {
+    ok: false,
+    mode: 'local',
+    error:
+      input.lang === 'tr'
+        ? 'Sunucuya bağlanılamadı, lütfen tekrar deneyin.'
+        : 'Could not reach the server, please try again.',
+  };
 }
 
 export async function loadOwnerSuggestions(): Promise<{
