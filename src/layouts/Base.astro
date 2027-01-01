@@ -8,10 +8,11 @@ import Footer from '../components/Footer.astro';
 
 interface Props {
   lang: Lang;
-  page?: '' | 'about' | 'gallery';
+  page?: '' | 'about' | 'gallery' | 'panel';
   title?: string;
+  noindex?: boolean;
 }
-const { lang, page = '', title } = Astro.props;
+const { lang, page = '', title, noindex = false } = Astro.props;
 const t = content[lang];
 const pageTitle = title ? `${title} · ${t.meta.title}` : t.meta.title;
 const og = await getImage({ src: photo('mert-boat-adrasan'), width: 1200, format: 'jpg' });
@@ -26,6 +27,7 @@ const alt = other(lang);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={t.meta.description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="theme-color" content="#14201f" />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang="en" href={new URL(pathFor('en', page), Astro.site).href} />

@@ -1,9 +1,10 @@
 ---
 import { Image } from 'astro:assets';
-import { content, type Lang } from '../i18n/content';
+import { content, contact, type Lang } from '../i18n/content';
 import { photo } from '../i18n/photos';
 interface Props { lang: Lang }
-const t = content[Astro.props.lang];
+const { lang } = Astro.props;
+const t = content[lang];
 ---
 <!-- 02 Intro -->
 <section class="section intro" id="intro">
@@ -11,8 +12,27 @@ const t = content[Astro.props.lang];
     <div>
       <p class="label label--accent">02</p>
       <h2 class="h-lg" data-reveal>{t.intro.line}</h2>
-      <div class="intro__tags" data-reveal>
-        {t.intro.tags.map((tag) => <span>{tag}</span>)}
+      <div class="intro__actions" data-reveal>
+        <button
+          type="button"
+          class="intro-btn"
+          data-share-site
+          data-label-default={t.intro.shareLabel}
+          data-label-copied={t.intro.shareCopied}
+          data-toast-copied={t.intro.shareToast}
+        >
+          <span class="intro-btn__plus" aria-hidden="true">+</span>
+          <span data-share-text>{t.intro.shareLabel}</span>
+        </button>
+
+        <button
+          type="button"
+          class="intro-btn intro-btn--suggest"
+          data-open-suggest
+        >
+          <span class="intro-btn__plus" aria-hidden="true">+</span>
+          <span>{t.intro.suggestLabel}</span>
+        </button>
       </div>
     </div>
     <div class="intro__pics">
@@ -21,6 +41,52 @@ const t = content[Astro.props.lang];
     </div>
   </div>
 </section>
+
+<!-- Share copied floating toast -->
+<div class="share-toast" role="status" aria-live="polite" hidden data-share-toast></div>
+
+<!-- Suggestion Dialog -->
+<dialog class="sug-dlg" aria-labelledby="sug-dlg-title" data-sug-dlg data-lenis-prevent>
+  <div class="sug-dlg__box">
+    <div class="sug-dlg__head">
+      <div>
+        <p class="label label--accent">{t.suggestModal.kicker}</p>
+        <h3 class="h-md serif" id="sug-dlg-title">{t.suggestModal.title}</h3>
+        <p class="sug-dlg__sub">{t.suggestModal.subtitle}</p>
+      </div>
+      <button type="button" class="sug-dlg__close" aria-label={t.suggestModal.close} data-sug-close>×</button>
+    </div>
+
+    <form class="sug-form" data-sug-form data-lang={lang} data-owner-email={contact.email}>
+      <div class="sug-form__row">
+        <label class="sug-field">
+          <span>{t.suggestModal.nameLabel}</span>
+          <input type="text" name="name" maxlength="80" placeholder={t.suggestModal.namePlaceholder} />
+        </label>
+        <label class="sug-field">
+          <span>{t.suggestModal.topicLabel}</span>
+          <input type="text" name="topic" maxlength="100" placeholder={t.suggestModal.topicPlaceholder} />
+        </label>
+      </div>
+
+      <label class="sug-field">
+        <span>{t.suggestModal.messageLabel} <em>*</em></span>
+        <textarea name="message" rows="4" required maxlength="1500" placeholder={t.suggestModal.messagePlaceholder}></textarea>
+      </label>
+
+      <div class="sug-form__actions">
+        <button type="submit" class="pill pill--solid sug-submit" data-sug-submit>
+          {t.suggestModal.submitPanel} →
+        </button>
+        <button type="button" class="pill sug-mail-btn" data-sug-email>
+          ✉ {t.suggestModal.sendEmail}
+        </button>
+      </div>
+      <p class="sug-form__note">{t.suggestModal.privacyNote}</p>
+      <p class="sug-form__status" hidden data-sug-status></p>
+    </form>
+  </div>
+</dialog>
 
 <!-- 03 Journey -->
 <section class="section journey">
@@ -75,8 +141,184 @@ const t = content[Astro.props.lang];
 
 <style>
   .intro__grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(2rem, 6vw, 5rem); align-items: center; }
-  .intro__tags { display: flex; gap: 1.5rem; margin-top: 2rem; font-weight: 600; color: var(--sea); }
-  .intro__tags span::before { content: '+ '; color: var(--accent); }
+  .intro__actions { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-top: 2.1rem; }
+  .intro-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.72rem 1.25rem;
+    border-radius: 999px;
+    border: 1px solid rgba(111, 168, 160, 0.45);
+    background: rgba(27, 42, 40, 0.55);
+    color: var(--text);
+    font: 600 0.96rem/1.1 var(--sans);
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .intro-btn__plus { color: var(--accent); font-weight: 800; font-size: 1.05rem; }
+  .intro-btn:hover {
+    border-color: var(--accent);
+    background: rgba(224, 122, 79, 0.16);
+    transform: translateY(-2px);
+  }
+  .intro-btn.is-copied {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--ink);
+    box-shadow: 0 0 20px rgba(224, 122, 79, 0.45);
+  }
+  .intro-btn.is-copied .intro-btn__plus { color: var(--ink); }
+  .intro-btn--suggest {
+    border-color: rgba(224, 122, 79, 0.5);
+  }
+
+  .share-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 1.6rem;
+    transform: translateX(-50%);
+    z-index: 160;
+    background: var(--paper);
+    color: var(--ink);
+    font: 700 0.88rem/1.2 var(--sans);
+    padding: 0.75rem 1.3rem;
+    border-radius: 999px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(29, 36, 34, 0.15);
+  }
+  .share-toast[hidden] { display: none; }
+
+  .sug-dlg {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--text);
+    width: min(600px, 92vw);
+    max-width: 92vw;
+    border-radius: 20px;
+  }
+  .sug-dlg::backdrop {
+    background: rgba(10, 16, 15, 0.86);
+    backdrop-filter: blur(8px);
+  }
+  .sug-dlg__box {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: clamp(1.35rem, 3.5vw, 2.1rem);
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.85);
+  }
+  .sug-dlg__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .sug-dlg__head h3 { margin-top: 0.3rem; }
+  .sug-dlg__sub {
+    margin: 0.5rem 0 0;
+    color: var(--muted);
+    font-size: 0.93rem;
+    line-height: 1.5;
+  }
+  .sug-dlg__close {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--text);
+    font-size: 1.35rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    transition: background 0.2s, color 0.2s;
+  }
+  .sug-dlg__close:hover { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+
+  .sug-form {
+    margin-top: 1.35rem;
+    display: grid;
+    gap: 1rem;
+  }
+  .sug-form__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem;
+  }
+  .sug-field {
+    display: grid;
+    gap: 0.38rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--paper);
+  }
+  .sug-field em { color: var(--accent); font-style: normal; }
+  .sug-field input,
+  .sug-field textarea {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--text);
+    font: 500 0.94rem/1.45 var(--sans);
+    padding: 0.72rem 0.9rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .sug-field textarea { resize: vertical; min-height: 6.5rem; }
+  .sug-field input:focus,
+  .sug-field textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(224, 122, 79, 0.18);
+  }
+  .sug-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 0.25rem;
+  }
+  .sug-submit,
+  .sug-mail-btn {
+    cursor: pointer;
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    padding: 0.78rem 1.25rem;
+  }
+  .sug-mail-btn {
+    background: var(--bg-2);
+    color: var(--text);
+    border-color: rgba(111, 168, 160, 0.45);
+  }
+  .sug-mail-btn:hover {
+    background: var(--paper);
+    color: var(--ink);
+    border-color: var(--paper);
+  }
+  .sug-form__note {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .sug-form__status {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    background: rgba(111, 168, 160, 0.16);
+    border: 1px solid rgba(111, 168, 160, 0.45);
+    color: var(--paper);
+  }
+  .sug-form__status[hidden] { display: none; }
+  .sug-form__status.is-err {
+    background: rgba(224, 122, 79, 0.16);
+    border-color: var(--accent);
+  }
+  @media (max-width: 560px) {
+    .sug-form__row { grid-template-columns: 1fr; }
+  }
   .intro__pics { position: relative; min-height: clamp(22rem, 45vw, 36rem); }
   .intro__pic { position: absolute; border-radius: 14px; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(0,0,0,.7); }
   .intro__pic img { width: 100%; height: 100%; object-fit: cover; }
@@ -117,3 +359,124 @@ const t = content[Astro.props.lang];
     .facts { grid-template-columns: 1fr; }
   }
 </style>
+
+<script>
+  import { submitSuggestion, buildComposeEmailUrl } from '../scripts/suggestions';
+
+  // 1) Share button -> copy public website URL to clipboard
+  const shareBtn = document.querySelector<HTMLButtonElement>('[data-share-site]');
+  const shareText = shareBtn?.querySelector<HTMLElement>('[data-share-text]');
+  const toastEl = document.querySelector<HTMLElement>('[data-share-toast]');
+  let shareTimer: number | undefined;
+
+  const copyToClipboard = async (text: string): Promise<boolean> => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+
+  shareBtn?.addEventListener('click', async () => {
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const shareUrl = isLocal
+      ? `https://mertatici.github.io${window.location.pathname}`
+      : `${window.location.origin}${window.location.pathname}`;
+
+    await copyToClipboard(shareUrl);
+
+    const copiedLabel = shareBtn.dataset.labelCopied || 'Copied ✓';
+    const defaultLabel = shareBtn.dataset.labelDefault || 'Share';
+    const toastMsg = shareBtn.dataset.toastCopied || 'Link copied';
+
+    if (shareText) shareText.textContent = copiedLabel;
+    shareBtn.classList.add('is-copied');
+
+    if (toastEl) {
+      toastEl.textContent = `${toastMsg} (${shareUrl})`;
+      toastEl.hidden = false;
+    }
+
+    window.clearTimeout(shareTimer);
+    shareTimer = window.setTimeout(() => {
+      if (shareText) shareText.textContent = defaultLabel;
+      shareBtn.classList.remove('is-copied');
+      if (toastEl) toastEl.hidden = true;
+    }, 2600);
+  });
+
+  // 2) Suggestions Modal -> submit to private panel OR send private email
+  const sugDlg = document.querySelector<HTMLDialogElement>('[data-sug-dlg]');
+  const openSugBtn = document.querySelector<HTMLButtonElement>('[data-open-suggest]');
+  const closeSugBtn = sugDlg?.querySelector<HTMLButtonElement>('[data-sug-close]');
+  const sugForm = sugDlg?.querySelector<HTMLFormElement>('[data-sug-form]');
+  const sugStatus = sugDlg?.querySelector<HTMLElement>('[data-sug-status]');
+  const sugSubmitBtn = sugDlg?.querySelector<HTMLButtonElement>('[data-sug-submit]');
+  const sugEmailBtn = sugDlg?.querySelector<HTMLButtonElement>('[data-sug-email]');
+
+  openSugBtn?.addEventListener('click', () => {
+    if (sugStatus) sugStatus.hidden = true;
+    sugDlg?.showModal();
+  });
+  closeSugBtn?.addEventListener('click', () => sugDlg?.close());
+  sugDlg?.addEventListener('click', (e) => {
+    if (e.target === sugDlg) sugDlg.close();
+  });
+
+  sugForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!sugForm) return;
+    const fd = new FormData(sugForm);
+    const name = String(fd.get('name') || '');
+    const topic = String(fd.get('topic') || '');
+    const message = String(fd.get('message') || '').trim();
+    const lang = sugForm.dataset.lang || 'tr';
+    if (!message) return;
+
+    if (sugSubmitBtn) sugSubmitBtn.disabled = true;
+    const res = await submitSuggestion({ name, topic, message, lang });
+    if (sugSubmitBtn) sugSubmitBtn.disabled = false;
+
+    if (sugStatus) {
+      sugStatus.hidden = false;
+      sugStatus.classList.toggle('is-err', !res.ok);
+      sugStatus.textContent = res.ok
+        ? lang === 'tr'
+          ? '✓ Teşekkürler! Öneriniz yalnızca site sahibinin görebileceği özel panele iletildi.'
+          : '✓ Thank you! Your suggestion has been delivered to the owner-only private panel.'
+        : res.error || (lang === 'tr' ? 'Bir hata oluştu.' : 'Something went wrong.');
+    }
+    if (res.ok) sugForm.reset();
+  });
+
+  sugEmailBtn?.addEventListener('click', () => {
+    if (!sugForm) return;
+    const fd = new FormData(sugForm);
+    const name = String(fd.get('name') || '');
+    const topic = String(fd.get('topic') || '');
+    const message = String(fd.get('message') || '');
+    const lang = sugForm.dataset.lang || 'tr';
+    const ownerEmail = sugForm.dataset.ownerEmail || 'mertmustafa530@gmail.com';
+    const url = buildComposeEmailUrl(ownerEmail, name, topic, message, lang);
+    if (url.startsWith('mailto:')) {
+      window.location.href = url;
+    } else {
+      window.open(url, '_blank', 'noopener');
+    }
+  });
+</script>
