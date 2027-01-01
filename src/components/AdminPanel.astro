@@ -7,67 +7,6 @@ interface Props {
 }
 const { lang } = Astro.props;
 const t = content[lang].panel;
-
-const appsScriptCode = `// 1) Sadece kendinizin bileceği yönetici şifresini aşağıya yazın:
-const ADMIN_PASSWORD = 'BURAYA_GUCLU_SIFRENIZI_YAZIN';
-
-function jsonOut(obj) {
-  return ContentService
-    .createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    const props = PropertiesService.getScriptProperties();
-    const list = JSON.parse(props.getProperty('SUGGESTIONS_V1') || '[]');
-
-    if (body.action === 'submit' && body.item && body.item.message) {
-      const clean = {
-        id: String(body.item.id || new Date().getTime()),
-        name: String(body.item.name || 'Anonim Ziyaretçi').slice(0, 80),
-        topic: String(body.item.topic || 'Genel Öneri').slice(0, 100),
-        message: String(body.item.message).slice(0, 1500),
-        createdAt: String(body.item.createdAt || new Date().toISOString()),
-        read: false
-      };
-      list.unshift(clean);
-      props.setProperty('SUGGESTIONS_V1', JSON.stringify(list.slice(0, 500)));
-      return jsonOut({ ok: true });
-    }
-
-    if (!body.password || body.password !== ADMIN_PASSWORD) {
-      return jsonOut({ ok: false, error: 'Şifre hatalı.' });
-    }
-
-    if (body.action === 'list') {
-      return jsonOut({ ok: true, items: list });
-    }
-
-    if (body.action === 'toggleRead') {
-      for (var i = 0; i < list.length; i++) {
-        if (list[i].id === body.id) list[i].read = !list[i].read;
-      }
-      props.setProperty('SUGGESTIONS_V1', JSON.stringify(list));
-      return jsonOut({ ok: true });
-    }
-
-    if (body.action === 'delete') {
-      const filtered = list.filter(function(x) { return x.id !== body.id; });
-      props.setProperty('SUGGESTIONS_V1', JSON.stringify(filtered));
-      return jsonOut({ ok: true });
-    }
-
-    return jsonOut({ ok: false, error: 'Geçersiz istek.' });
-  } catch (err) {
-    return jsonOut({ ok: false, error: String(err) });
-  } finally {
-    lock.releaseLock();
-  }
-}`;
 ---
 <Base lang={lang} page="panel" title={t.title} noindex={true}>
   <section class="section panel-sec" data-panel-root data-lang={lang}>
@@ -76,7 +15,12 @@ function doPost(e) {
       <h1 class="h-lg">{t.title}</h1>
       <p class="panel-lead">{t.subtitle}</p>
 
-      <!-- IP / Device Blocked Notice (shown to non-owner IPs) -->
+      <!-- Loading State -->
+      <div class="panel-loading" data-panel-loading>
+        <p class="serif">{lang === 'tr' ? 'Öneriler yükleniyor...' : 'Loading suggestions...'}</p>
+      </div>
+
+      <!-- IP / Device Blocked Notice (shown strictly to non-owner IPs & computers) -->
       <div class="panel-blocked" hidden data-panel-blocked>
         <div class="panel-card">
           <h2 class="h-md serif">{lang === 'tr' ? 'Erişim Kısıtlı' : 'Restricted Access'}</h2>
@@ -88,34 +32,7 @@ function doPost(e) {
         </div>
       </div>
 
-      <!-- Auth Gate -->
-      <div class="panel-auth" hidden data-panel-auth>
-        <div class="panel-card">
-          <h2 class="h-md serif" data-auth-heading>{t.loginTitle}</h2>
-          <p class="panel-card__sub" data-auth-desc>{t.loginDesc}</p>
-
-          <form class="auth-form" data-auth-form>
-            <label class="p-field">
-              <span>{t.passwordLabel}</span>
-              <input
-                type="password"
-                name="password"
-                required
-                minlength="4"
-                autocomplete="current-password"
-                placeholder="••••••••"
-                data-auth-pass
-              />
-            </label>
-            <button type="submit" class="pill pill--solid auth-btn" data-auth-btn>
-              {t.unlockBtn} →
-            </button>
-            <p class="auth-err" hidden data-auth-err></p>
-          </form>
-        </div>
-      </div>
-
-      <!-- Unlocked Dashboard -->
+      <!-- Unlocked Owner Dashboard -->
       <div class="panel-dash" hidden data-panel-dash>
         <div class="dash-bar">
           <div class="dash-stats">
@@ -133,7 +50,6 @@ function doPost(e) {
           <div class="dash-actions">
             <button type="button" class="pill dash-btn" data-dash-refresh>↻ {t.refreshBtn}</button>
             <button type="button" class="pill dash-btn" data-dash-export>↓ JSON</button>
-            <button type="button" class="pill dash-btn dash-btn--lock" data-dash-lock>🔒 {t.lockBtn}</button>
           </div>
         </div>
 
@@ -148,34 +64,6 @@ function doPost(e) {
         </div>
 
         <ul class="sug-list" role="list" data-sug-list></ul>
-
-        <!-- Cloud Sync Configuration Drawer -->
-        <details class="cloud-box">
-          <summary>{t.cloudTitle}</summary>
-          <div class="cloud-box__body">
-            <p>{t.cloudDesc}</p>
-            <div class="cloud-url-row">
-              <input
-                type="url"
-                placeholder="https://script.google.com/macros/s/.../exec"
-                data-cloud-url-input
-              />
-              <button type="button" class="pill pill--solid dash-btn" data-cloud-url-save>{t.saveUrlBtn}</button>
-            </div>
-            <p class="cloud-saved" hidden data-cloud-saved></p>
-
-            <ol class="cloud-steps">
-              <li><strong>script.google.com</strong> adresinde yeni bir proje açın ve aşağıdaki kodu yapıştırın (1. satıra kendi şifrenizi yazın).</li>
-              <li>Sağ üstten <strong>Dağıt → Yeni dağıtım → Tür: Web uygulaması</strong> seçin.</li>
-              <li><strong>Erişimi olanlar: Herkes (Anyone)</strong> seçip dağıtın; verilen <code>/exec</code> bağlantısını yukarıya kaydedin (veya kalıcı olarak koda gömmemiz için sohbete yapıştırın).</li>
-            </ol>
-
-            <div class="code-wrap">
-              <button type="button" class="copy-code-btn" data-copy-script>{t.copyCodeBtn}</button>
-              <pre><code data-script-code>{appsScriptCode}</code></pre>
-            </div>
-          </div>
-        </details>
       </div>
     </div>
   </section>
@@ -185,8 +73,16 @@ function doPost(e) {
   .panel-sec { padding-top: clamp(7rem, 14vw, 9.5rem); min-height: 76vh; }
   .panel-lead { color: var(--muted); max-width: 44rem; margin-top: 0.85rem; }
 
-  .panel-auth, .panel-blocked { margin-top: 2.2rem; max-width: 30rem; }
-  .panel-blocked[hidden], .panel-auth[hidden], .panel-dash[hidden], .sug-empty[hidden], .auth-err[hidden], .cloud-saved[hidden] { display: none; }
+  .panel-loading {
+    margin-top: 2.2rem;
+    padding: 2rem 1.5rem;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--muted);
+    font-size: 1.15rem;
+  }
+  .panel-blocked { margin-top: 2.2rem; max-width: 32rem; }
   .panel-card {
     background: var(--bg-2);
     border: 1px solid var(--line);
@@ -194,36 +90,16 @@ function doPost(e) {
     padding: clamp(1.5rem, 3.5vw, 2.2rem);
     box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
   }
-  .panel-card__sub { color: var(--muted); font-size: 0.92rem; margin: 0.5rem 0 1.35rem; }
-  .auth-form { display: grid; gap: 1rem; }
-  .p-field { display: grid; gap: 0.4rem; font-size: 0.83rem; font-weight: 600; color: var(--paper); }
-  .p-field input, .cloud-url-row input {
-    width: 100%;
-    border-radius: 12px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--text);
-    font: 500 0.96rem/1.4 var(--sans);
-    padding: 0.75rem 0.95rem;
-  }
-  .p-field input:focus, .cloud-url-row input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(224, 122, 79, 0.2);
-  }
-  .auth-btn { cursor: pointer; justify-content: center; font-family: var(--sans); }
-  .auth-err {
-    margin: 0;
-    padding: 0.65rem 0.9rem;
-    border-radius: 10px;
-    background: rgba(224, 122, 79, 0.16);
-    border: 1px solid var(--accent);
-    color: var(--paper);
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
+  .panel-card__sub { color: var(--muted); font-size: 0.94rem; margin: 0.5rem 0 0; }
 
   .panel-dash { margin-top: 2.2rem; display: grid; gap: 1.5rem; }
+  .panel-loading[hidden],
+  .panel-blocked[hidden],
+  .panel-dash[hidden],
+  .sug-empty[hidden] {
+    display: none !important;
+  }
+
   .dash-bar {
     display: flex;
     flex-wrap: wrap;
@@ -267,7 +143,6 @@ function doPost(e) {
     background: var(--bg);
     color: var(--text);
   }
-  .dash-btn--lock { border-color: rgba(224, 122, 79, 0.45); color: var(--accent); }
 
   .dash-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .f-chip {
@@ -378,88 +253,23 @@ function doPost(e) {
     border-color: var(--accent);
     color: var(--accent);
   }
-
-  .cloud-box {
-    margin-top: 1.5rem;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    background: var(--bg-2);
-    padding: 1rem 1.35rem;
-  }
-  .cloud-box summary {
-    cursor: pointer;
-    font-weight: 700;
-    color: var(--paper);
-    font-size: 0.95rem;
-  }
-  .cloud-box__body {
-    margin-top: 1rem;
-    display: grid;
-    gap: 0.95rem;
-    color: var(--muted);
-    font-size: 0.9rem;
-  }
-  .cloud-url-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-  }
-  .cloud-url-row input { flex: 1; min-width: 240px; }
-  .cloud-saved { margin: 0; color: var(--sea); font-weight: 600; font-size: 0.84rem; }
-  .cloud-steps { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.45rem; }
-  .code-wrap { position: relative; }
-  .code-wrap pre {
-    margin: 0;
-    padding: 1rem;
-    border-radius: 12px;
-    background: #0d1514;
-    border: 1px solid var(--line);
-    color: var(--paper);
-    font-size: 0.78rem;
-    max-height: 18rem;
-    overflow: auto;
-  }
-  .copy-code-btn {
-    position: absolute;
-    top: 0.65rem;
-    right: 0.65rem;
-    padding: 0.38rem 0.8rem;
-    border-radius: 999px;
-    border: 1px solid var(--accent);
-    background: var(--accent);
-    color: var(--ink);
-    font: 700 0.76rem/1 var(--sans);
-    cursor: pointer;
-  }
 </style>
 
 <script>
   import {
-    getApiUrl,
-    setApiUrl,
-    hasLocalPassword,
-    setupLocalPassword,
-    verifyAndLoadSuggestions,
-    getSavedSessionPassword,
-    lockPanelSession,
+    loadOwnerSuggestions,
+    onSuggestionsChanged,
     toggleReadStatus,
     removeSuggestion,
     type SuggestionItem,
   } from '../scripts/suggestions';
-  import { verifyOwnerAccess, markAsOwnerDevice } from '../scripts/owner';
+  import { verifyOwnerAccess } from '../scripts/owner';
 
   const root = document.querySelector<HTMLElement>('[data-panel-root]');
   if (root) {
     const lang = root.dataset.lang || 'tr';
+    const loadingBox = root.querySelector<HTMLElement>('[data-panel-loading]')!;
     const blockedBox = root.querySelector<HTMLElement>('[data-panel-blocked]')!;
-    const authBox = root.querySelector<HTMLElement>('[data-panel-auth]')!;
-    const authHeading = root.querySelector<HTMLElement>('[data-auth-heading]')!;
-    const authDesc = root.querySelector<HTMLElement>('[data-auth-desc]')!;
-    const authForm = root.querySelector<HTMLFormElement>('[data-auth-form]')!;
-    const authPass = root.querySelector<HTMLInputElement>('[data-auth-pass]')!;
-    const authErr = root.querySelector<HTMLElement>('[data-auth-err]')!;
-    const authBtn = root.querySelector<HTMLButtonElement>('[data-auth-btn]')!;
-
     const dashBox = root.querySelector<HTMLElement>('[data-panel-dash]')!;
     const statTotal = root.querySelector<HTMLElement>('[data-stat-total]')!;
     const statUnread = root.querySelector<HTMLElement>('[data-stat-unread]')!;
@@ -467,30 +277,10 @@ function doPost(e) {
     const listEl = root.querySelector<HTMLUListElement>('[data-sug-list]')!;
     const emptyEl = root.querySelector<HTMLElement>('[data-sug-empty]')!;
 
-    const urlInput = root.querySelector<HTMLInputElement>('[data-cloud-url-input]')!;
-    const urlSaveBtn = root.querySelector<HTMLButtonElement>('[data-cloud-url-save]')!;
-    const urlSavedMsg = root.querySelector<HTMLElement>('[data-cloud-saved]')!;
-    const copyScriptBtn = root.querySelector<HTMLButtonElement>('[data-copy-script]')!;
-    const scriptCodeEl = root.querySelector<HTMLElement>('[data-script-code]')!;
-
-    let currentPassword = '';
     let allItems: SuggestionItem[] = [];
+    let cloudActive = false;
     let activeFilter: 'all' | 'unread' | 'read' = 'all';
-
-    urlInput.value = getApiUrl();
-
-    const refreshAuthCopy = () => {
-      const cloudConfigured = Boolean(getApiUrl());
-      if (!cloudConfigured && !hasLocalPassword()) {
-        authHeading.textContent = lang === 'tr' ? 'İlk Kurulum: Yönetici Şifresi Belirleyin' : 'First Setup: Choose Admin Password';
-        authDesc.textContent =
-          lang === 'tr'
-            ? 'Bu panele yalnızca sizin erişebilmeniz için en az 4 karakterli bir yönetici şifresi belirleyin.'
-            : 'Create an admin password (at least 4 characters) so only you can unlock this panel.';
-        authBtn.textContent = lang === 'tr' ? 'Şifreyi Kaydet ve Paneli Aç →' : 'Save Password & Unlock →';
-      }
-    };
-    refreshAuthCopy();
+    let isUnlockedOwner = false;
 
     const formatDate = (iso: string) => {
       try {
@@ -506,8 +296,8 @@ function doPost(e) {
     const renderItems = () => {
       statTotal.textContent = String(allItems.length);
       statUnread.textContent = String(allItems.filter((x) => !x.read).length);
-      modeBadge.textContent = getApiUrl()
-        ? lang === 'tr' ? '☁ Bulut Senkronize' : '☁ Cloud Synced'
+      modeBadge.textContent = cloudActive
+        ? lang === 'tr' ? '🔒 Şifreli Bulut Aktif (Tüm Cihazlar)' : '🔒 Encrypted Cloud Active'
         : lang === 'tr' ? '💻 Yerel Cihaz Modu' : '💻 Local Device Mode';
 
       const filtered = allItems.filter((item) => {
@@ -559,11 +349,9 @@ function doPost(e) {
           ? lang === 'tr' ? 'Okunmadı yap' : 'Mark unread'
           : lang === 'tr' ? '✓ Okundu işaretle' : '✓ Mark read';
         readBtn.addEventListener('click', async () => {
-          const ok = await toggleReadStatus(item.id, item.source, currentPassword);
-          if (ok) {
-            item.read = !item.read;
-            renderItems();
-          }
+          item.read = !item.read;
+          renderItems();
+          await toggleReadStatus(item.id);
         });
 
         const delBtn = document.createElement('button');
@@ -573,11 +361,9 @@ function doPost(e) {
         delBtn.addEventListener('click', async () => {
           const confirmMsg = lang === 'tr' ? 'Bu öneriyi silmek istediğinize emin misiniz?' : 'Delete this suggestion?';
           if (!window.confirm(confirmMsg)) return;
-          const ok = await removeSuggestion(item.id, item.source, currentPassword);
-          if (ok) {
-            allItems = allItems.filter((x) => x.id !== item.id);
-            renderItems();
-          }
+          allItems = allItems.filter((x) => x.id !== item.id);
+          renderItems();
+          await removeSuggestion(item.id);
         });
 
         btns.append(readBtn, delBtn);
@@ -586,63 +372,43 @@ function doPost(e) {
       });
     };
 
-    const unlockWithPassword = async (pw: string) => {
-      authErr.hidden = true;
-      if (!getApiUrl() && !hasLocalPassword()) {
-        await setupLocalPassword(pw);
-      }
-      const res = await verifyAndLoadSuggestions(pw);
-      if (!res.ok) {
-        authErr.textContent = res.error || (lang === 'tr' ? 'Giriş başarısız.' : 'Login failed.');
-        authErr.hidden = false;
-        return false;
-      }
-      currentPassword = pw;
+    const reloadList = async () => {
+      if (!isUnlockedOwner) return;
+      const res = await loadOwnerSuggestions();
       allItems = res.items;
-      markAsOwnerDevice();
-      blockedBox.hidden = true;
-      authBox.hidden = true;
-      dashBox.hidden = false;
+      cloudActive = res.cloudConnected;
       renderItems();
-      return true;
     };
 
-    // Gate panel visibility strictly to owner's IP / registered computer
     (async () => {
       const allowed = await verifyOwnerAccess();
+      loadingBox.hidden = true;
       if (!allowed) {
-        authBox.hidden = true;
         dashBox.hidden = true;
         blockedBox.hidden = false;
         return;
       }
+      isUnlockedOwner = true;
       blockedBox.hidden = true;
-      const savedPw = getSavedSessionPassword();
-      if (savedPw) {
-        const ok = await unlockWithPassword(savedPw);
-        if (!ok) authBox.hidden = false;
-      } else {
-        authBox.hidden = false;
-      }
+      dashBox.hidden = false;
+      await reloadList();
     })();
 
-    authForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const pw = authPass.value.trim();
-      if (!pw) return;
-      authBtn.disabled = true;
-      await unlockWithPassword(pw);
-      authBtn.disabled = false;
-      authPass.value = '';
+    // Instant live update whenever a suggestion is submitted on the same page, another tab, or cloud poll
+    onSuggestionsChanged(() => {
+      reloadList();
     });
 
-    root.querySelector('[data-dash-refresh]')?.addEventListener('click', async () => {
-      if (!currentPassword) return;
-      const res = await verifyAndLoadSuggestions(currentPassword);
-      if (res.ok) {
-        allItems = res.items;
-        renderItems();
-      }
+    window.addEventListener('focus', () => {
+      reloadList();
+    });
+
+    window.setInterval(() => {
+      if (document.visibilityState === 'visible') reloadList();
+    }, 10000);
+
+    root.querySelector('[data-dash-refresh]')?.addEventListener('click', () => {
+      reloadList();
     });
 
     root.querySelector('[data-dash-export]')?.addEventListener('click', () => {
@@ -654,47 +420,12 @@ function doPost(e) {
       URL.revokeObjectURL(a.href);
     });
 
-    root.querySelector('[data-dash-lock]')?.addEventListener('click', () => {
-      lockPanelSession();
-      currentPassword = '';
-      allItems = [];
-      dashBox.hidden = true;
-      authBox.hidden = false;
-      refreshAuthCopy();
-    });
-
     root.querySelectorAll<HTMLButtonElement>('[data-filter-sug]').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeFilter = (btn.dataset.filterSug as 'all' | 'unread' | 'read') || 'all';
         root.querySelectorAll('.f-chip').forEach((c) => c.classList.toggle('is-active', c === btn));
         renderItems();
       });
-    });
-
-    urlSaveBtn?.addEventListener('click', async () => {
-      setApiUrl(urlInput.value);
-      urlSavedMsg.hidden = false;
-      urlSavedMsg.textContent =
-        lang === 'tr'
-          ? '✓ Bulut bağlantısı kaydedildi. Yenile butonuna basarak senkronize edebilirsiniz.'
-          : '✓ Cloud URL saved. Click Refresh to sync.';
-      if (currentPassword) {
-        const res = await verifyAndLoadSuggestions(currentPassword);
-        if (res.ok) {
-          allItems = res.items;
-        }
-      }
-      renderItems();
-    });
-
-    copyScriptBtn?.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(scriptCodeEl.textContent || '');
-        copyScriptBtn.textContent = lang === 'tr' ? '✓ Kopyalandı' : '✓ Copied';
-        setTimeout(() => {
-          copyScriptBtn.textContent = lang === 'tr' ? 'Kodu Kopyala' : 'Copy Code';
-        }, 2200);
-      } catch {}
     });
   }
 </script>

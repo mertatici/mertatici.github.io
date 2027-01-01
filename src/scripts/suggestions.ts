@@ -1,3 +1,5 @@
+import { getOwnerDecryptionKey } from './owner';
+
 export interface SuggestionItem {
   id: string;
   name: string;
@@ -8,25 +10,75 @@ export interface SuggestionItem {
   source?: 'cloud' | 'local';
 }
 
-// Public Google Apps Script Web App endpoint (safe to be public: listing & deleting require server-side password).
-// Can also be saved dynamically in the Admin Panel (/tr/panel/) via localStorage.
-export const DEFAULT_SUGGESTIONS_API_URL = '';
-
-const STORAGE_ITEMS_KEY = 'mert_portfolio_suggestions_v1';
-const STORAGE_API_KEY = 'mert_portfolio_suggestions_api_url';
-const STORAGE_AUTH_KEY = 'mert_portfolio_panel_auth_v1';
-const SESSION_TOKEN_KEY = 'mert_portfolio_panel_unlocked';
-
-export function getApiUrl(): string {
-  if (typeof window === 'undefined') return DEFAULT_SUGGESTIONS_API_URL;
-  return (localStorage.getItem(STORAGE_API_KEY) || DEFAULT_SUGGESTIONS_API_URL || '').trim();
+interface EncryptedEnvelope {
+  id: string;
+  ts: string;
+  ek: string;
+  iv: string;
+  ct: string;
 }
 
-export function setApiUrl(url: string): void {
+interface CloudInboxDoc {
+  v: number;
+  envelopes: EncryptedEnvelope[];
+  readIds: string[];
+  deletedIds: string[];
+}
+
+// End-to-end RSA-OAEP-2048 + AES-256-GCM encrypted cloud inbox.
+// Visitors encrypt with PUBLIC_JWK; only Mert Bey's registered computer holds/unwraps the RSA private key.
+const CLOUD_INBOX_URL = 'https://textdb.dev/api/data/aa0098af-cbc0-48c1-aeb9-8586ece43dfb';
+const PUBLIC_JWK: JsonWebKey = {
+  kty: 'RSA',
+  n: 'r-IPQeFsf4ybU8vzEXrxXO_YhgvEOZOmynvlOxywDvonc4EMn-BuKkHzSfzYYqtmjo0cOL1UxCjWXIjJ8W4rT6li2499Obxz-s-bfAEA0mRDw96WH5w_6ZY-vb4METGwovIlGqznf3P_Z2VGUnjltw7QVM4D4VBiX2awZTE_NZPHcds386_J8tKeRLw-rZakBju52KxgOr-95VKBe0vBPG5ZyJyKu6uxUWALI5S3MxFLmUm_57q0yWeoZaFy-gpO6CbUcdx4yGVX0wYgPtsXxIEKAsUvqvX-XBYN77hLSwk-PJ9X2N2Vg3W5XxmbFb1rw1sqvf23mQwDJP1bZ916Nw',
+  e: 'AQAB',
+  alg: 'RSA-OAEP-256',
+  ext: true,
+};
+
+const STORAGE_ITEMS_KEY = 'mert_portfolio_suggestions_v1';
+const SYNC_CHANNEL_NAME = 'mert_portfolio_suggestions_sync';
+
+function bytesToB64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function b64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function notifyLiveListeners(): void {
   if (typeof window === 'undefined') return;
-  const clean = url.trim();
-  if (clean) localStorage.setItem(STORAGE_API_KEY, clean);
-  else localStorage.removeItem(STORAGE_API_KEY);
+  window.dispatchEvent(new CustomEvent('mert:suggestions-updated'));
+  try {
+    const bc = new BroadcastChannel(SYNC_CHANNEL_NAME);
+    bc.postMessage('updated');
+    bc.close();
+  } catch {}
+}
+
+export function onSuggestionsChanged(cb: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => cb();
+  window.addEventListener('mert:suggestions-updated', handler);
+  window.addEventListener('storage', handler);
+  let bc: BroadcastChannel | null = null;
+  try {
+    bc = new BroadcastChannel(SYNC_CHANNEL_NAME);
+    bc.onmessage = handler;
+  } catch {}
+  return () => {
+    window.removeEventListener('mert:suggestions-updated', handler);
+    window.removeEventListener('storage', handler);
+    try {
+      bc?.close();
+    } catch {}
+  };
 }
 
 function readLocalItems(): SuggestionItem[] {
@@ -41,7 +93,90 @@ function readLocalItems(): SuggestionItem[] {
 }
 
 function writeLocalItems(items: SuggestionItem[]): void {
-  localStorage.setItem(STORAGE_ITEMS_KEY, JSON.stringify(items));
+  try {
+    localStorage.setItem(STORAGE_ITEMS_KEY, JSON.stringify(items));
+  } catch {}
+}
+
+async function fetchCloudDoc(): Promise<CloudInboxDoc> {
+  try {
+    const res = await fetch(`${CLOUD_INBOX_URL}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return { v: 1, envelopes: [], readIds: [], deletedIds: [] };
+    const text = (await res.text()).trim();
+    if (!text) return { v: 1, envelopes: [], readIds: [], deletedIds: [] };
+    const parsed = JSON.parse(text);
+    return {
+      v: 1,
+      envelopes: Array.isArray(parsed?.envelopes) ? parsed.envelopes : [],
+      readIds: Array.isArray(parsed?.readIds) ? parsed.readIds : [],
+      deletedIds: Array.isArray(parsed?.deletedIds) ? parsed.deletedIds : [],
+    };
+  } catch {
+    return { v: 1, envelopes: [], readIds: [], deletedIds: [] };
+  }
+}
+
+async function saveCloudDoc(doc: CloudInboxDoc): Promise<boolean> {
+  try {
+    const res = await fetch(CLOUD_INBOX_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(doc),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+let cachedPubKey: CryptoKey | null = null;
+async function getPublicKey(): Promise<CryptoKey> {
+  if (cachedPubKey) return cachedPubKey;
+  cachedPubKey = await crypto.subtle.importKey(
+    'jwk',
+    PUBLIC_JWK,
+    { name: 'RSA-OAEP', hash: 'SHA-256' },
+    false,
+    ['encrypt'],
+  );
+  return cachedPubKey;
+}
+
+async function encryptSuggestion(item: SuggestionItem): Promise<EncryptedEnvelope> {
+  const pubKey = await getPublicKey();
+  const aesKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+  const rawAes = new Uint8Array(await crypto.subtle.exportKey('raw', aesKey));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plainBytes = new TextEncoder().encode(JSON.stringify(item));
+  const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, plainBytes);
+  const ekBuf = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pubKey, rawAes);
+  return {
+    id: item.id,
+    ts: item.createdAt,
+    ek: bytesToB64(new Uint8Array(ekBuf)),
+    iv: bytesToB64(iv),
+    ct: bytesToB64(new Uint8Array(ctBuf)),
+  };
+}
+
+async function decryptEnvelope(env: EncryptedEnvelope, privKey: CryptoKey): Promise<SuggestionItem | null> {
+  try {
+    const rawAes = await crypto.subtle.decrypt(
+      { name: 'RSA-OAEP' },
+      privKey,
+      b64ToBytes(env.ek) as BufferSource,
+    );
+    const aesKey = await crypto.subtle.importKey('raw', rawAes, { name: 'AES-GCM' }, false, ['decrypt']);
+    const plainBuf = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64ToBytes(env.iv) as BufferSource },
+      aesKey,
+      b64ToBytes(env.ct) as BufferSource,
+    );
+    const parsed = JSON.parse(new TextDecoder().decode(plainBuf)) as SuggestionItem;
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 export async function submitSuggestion(input: {
@@ -59,164 +194,118 @@ export async function submitSuggestion(input: {
     read: false,
   };
 
-  const apiUrl = getApiUrl();
-  if (apiUrl) {
-    try {
-      const res = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'submit', item }),
-      });
-      const data = await res.json();
-      if (data && data.ok) {
-        return { ok: true, mode: 'cloud' };
-      }
-      return { ok: false, mode: 'cloud', error: data?.error || 'Sunucu yanıt vermedi.' };
-    } catch {
-      // Fallback to local save so message isn't lost on transient network errors
-    }
-  }
+  // Always mirror locally on the submitting browser for instant 0ms feedback
+  const localCurrent = readLocalItems();
+  localCurrent.unshift({ ...item, source: 'local' });
+  writeLocalItems(localCurrent);
 
-  const current = readLocalItems();
-  current.unshift({ ...item, source: 'local' });
-  writeLocalItems(current);
+  // Encrypt with RSA-2048 Public Key and push to shared Cloud Inbox
+  try {
+    const env = await encryptSuggestion(item);
+    const doc = await fetchCloudDoc();
+    doc.envelopes = [env, ...doc.envelopes.filter((e) => e.id !== env.id)].slice(0, 400);
+    const saved = await saveCloudDoc(doc);
+    notifyLiveListeners();
+    if (saved) {
+      return { ok: true, mode: 'cloud' };
+    }
+  } catch {}
+
+  notifyLiveListeners();
   return { ok: true, mode: 'local' };
 }
 
-// --- Local PBKDF2-SHA256 Password Verification (used when Cloud API is not yet linked) ---
-function toHex(buf: ArrayBuffer | Uint8Array): string {
-  const arr = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
-  return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-function fromHex(hex: string): Uint8Array {
-  const out = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < out.length; i++) {
-    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  }
-  return out;
-}
-
-async function deriveHash(password: string, salt: Uint8Array): Promise<string> {
-  const enc = new TextEncoder();
-  const keyMat = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt: salt as BufferSource, iterations: 120000, hash: 'SHA-256' },
-    keyMat,
-    256,
-  );
-  return toHex(bits);
-}
-
-export function hasLocalPassword(): boolean {
-  return Boolean(localStorage.getItem(STORAGE_AUTH_KEY));
-}
-
-export async function setupLocalPassword(password: string): Promise<void> {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const hash = await deriveHash(password, salt);
-  localStorage.setItem(STORAGE_AUTH_KEY, JSON.stringify({ salt: toHex(salt), hash }));
-  sessionStorage.setItem(SESSION_TOKEN_KEY, password);
-}
-
-export async function verifyAndLoadSuggestions(password: string): Promise<{
+export async function loadOwnerSuggestions(): Promise<{
   ok: boolean;
   items: SuggestionItem[];
-  mode: 'cloud' | 'local';
-  error?: string;
+  cloudConnected: boolean;
 }> {
-  const apiUrl = getApiUrl();
-  if (apiUrl) {
-    try {
-      const res = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'list', password }),
-      });
-      const data = await res.json();
-      if (!data || !data.ok) {
-        return { ok: false, items: [], mode: 'cloud', error: data?.error || 'Şifre hatalı veya erişim reddedildi.' };
+  const privKey = await getOwnerDecryptionKey();
+  const doc = await fetchCloudDoc();
+  const readSet = new Set(doc.readIds);
+  const deletedSet = new Set(doc.deletedIds);
+
+  const cloudItems: SuggestionItem[] = [];
+  if (privKey && doc.envelopes.length > 0) {
+    for (const env of doc.envelopes) {
+      if (deletedSet.has(env.id)) continue;
+      const dec = await decryptEnvelope(env, privKey);
+      if (dec) {
+        cloudItems.push({
+          ...dec,
+          read: readSet.has(dec.id) || Boolean(dec.read),
+          source: 'cloud',
+        });
       }
-      sessionStorage.setItem(SESSION_TOKEN_KEY, password);
-      const cloudItems: SuggestionItem[] = Array.isArray(data.items)
-        ? data.items.map((x: SuggestionItem) => ({ ...x, source: 'cloud' as const }))
-        : [];
-      const localItems = readLocalItems().map((x) => ({ ...x, source: 'local' as const }));
-      const seen = new Set(cloudItems.map((x) => x.id));
-      const merged = [...cloudItems, ...localItems.filter((x) => !seen.has(x.id))];
-      merged.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-      return { ok: true, items: merged, mode: 'cloud' };
-    } catch {
-      return { ok: false, items: [], mode: 'cloud', error: 'Bulut servisine bağlanılamadı. URL bilgisini kontrol edin.' };
     }
   }
 
-  const rawAuth = localStorage.getItem(STORAGE_AUTH_KEY);
-  if (!rawAuth) {
-    return { ok: false, items: [], mode: 'local', error: 'NO_PASSWORD_SET' };
-  }
-  try {
-    const { salt, hash } = JSON.parse(rawAuth) as { salt: string; hash: string };
-    const candidate = await deriveHash(password, fromHex(salt));
-    if (candidate !== hash) {
-      return { ok: false, items: [], mode: 'local', error: 'Şifre hatalı.' };
-    }
-    sessionStorage.setItem(SESSION_TOKEN_KEY, password);
-    const items = readLocalItems().map((x) => ({ ...x, source: 'local' as const }));
-    return { ok: true, items, mode: 'local' };
-  } catch {
-    return { ok: false, items: [], mode: 'local', error: 'Doğrulama hatası.' };
-  }
-}
-
-export function getSavedSessionPassword(): string {
-  return sessionStorage.getItem(SESSION_TOKEN_KEY) || '';
-}
-
-export function lockPanelSession(): void {
-  sessionStorage.removeItem(SESSION_TOKEN_KEY);
-}
-
-export async function toggleReadStatus(id: string, source: 'cloud' | 'local' | undefined, password: string): Promise<boolean> {
-  const apiUrl = getApiUrl();
-  if (apiUrl && source === 'cloud') {
-    try {
-      const res = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'toggleRead', id, password }),
-      });
-      const data = await res.json();
-      return Boolean(data?.ok);
-    } catch {
-      return false;
+  // Also merge any earlier local-only items (and upload them to cloud automatically so localhost <-> github.io unify!)
+  const localItems = readLocalItems().filter((x) => !deletedSet.has(x.id));
+  const seenIds = new Set(cloudItems.map((x) => x.id));
+  const unsyncedLocals: SuggestionItem[] = [];
+  for (const loc of localItems) {
+    if (!seenIds.has(loc.id)) {
+      seenIds.add(loc.id);
+      const mergedItem: SuggestionItem = {
+        ...loc,
+        read: readSet.has(loc.id) || Boolean(loc.read),
+        source: 'local',
+      };
+      cloudItems.push(mergedItem);
+      unsyncedLocals.push(mergedItem);
     }
   }
-  const items = readLocalItems();
-  const target = items.find((x) => x.id === id);
-  if (!target) return false;
-  target.read = !target.read;
-  writeLocalItems(items);
+
+  if (unsyncedLocals.length > 0) {
+    (async () => {
+      try {
+        const latest = await fetchCloudDoc();
+        const existingEnvIds = new Set(latest.envelopes.map((e) => e.id));
+        for (const u of unsyncedLocals) {
+          if (!existingEnvIds.has(u.id)) {
+            latest.envelopes.unshift(await encryptSuggestion(u));
+          }
+        }
+        await saveCloudDoc(latest);
+      } catch {}
+    })();
+  }
+
+  cloudItems.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  return { ok: true, items: cloudItems, cloudConnected: Boolean(privKey) };
+}
+
+export async function toggleReadStatus(id: string): Promise<boolean> {
+  // Update local mirror
+  const locals = readLocalItems();
+  const hit = locals.find((x) => x.id === id);
+  if (hit) {
+    hit.read = !hit.read;
+    writeLocalItems(locals);
+  }
+
+  // Update cloud readIds
+  const doc = await fetchCloudDoc();
+  const idx = doc.readIds.indexOf(id);
+  if (idx >= 0) doc.readIds.splice(idx, 1);
+  else doc.readIds.push(id);
+  await saveCloudDoc(doc);
+  notifyLiveListeners();
   return true;
 }
 
-export async function removeSuggestion(id: string, source: 'cloud' | 'local' | undefined, password: string): Promise<boolean> {
-  const apiUrl = getApiUrl();
-  if (apiUrl && source === 'cloud') {
-    try {
-      const res = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'delete', id, password }),
-      });
-      const data = await res.json();
-      return Boolean(data?.ok);
-    } catch {
-      return false;
-    }
-  }
-  const next = readLocalItems().filter((x) => x.id !== id);
-  writeLocalItems(next);
+export async function removeSuggestion(id: string): Promise<boolean> {
+  // Remove from local mirror
+  writeLocalItems(readLocalItems().filter((x) => x.id !== id));
+
+  // Remove from cloud envelopes & record tombstoned id
+  const doc = await fetchCloudDoc();
+  doc.envelopes = doc.envelopes.filter((e) => e.id !== id);
+  if (!doc.deletedIds.includes(id)) doc.deletedIds.push(id);
+  doc.readIds = doc.readIds.filter((r) => r !== id);
+  await saveCloudDoc(doc);
+  notifyLiveListeners();
   return true;
 }
 
