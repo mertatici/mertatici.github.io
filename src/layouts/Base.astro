@@ -40,7 +40,14 @@ const alt = other(lang);
     <meta property="og:image" content={ogUrl} />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary_large_image" />
-    <script is:inline>document.documentElement.classList.add('js');</script>
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      try {
+        if (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || localStorage.getItem('mert_portfolio_owner_device_v1') === '1') {
+          document.documentElement.classList.add('is-owner-device');
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <a class="skip sr-only" href="#main">Skip to content</a>
@@ -56,7 +63,7 @@ const alt = other(lang);
           <a href={pathFor(lang, 'about')} aria-current={page === 'about' ? 'page' : undefined}>{t.nav.about}</a>
           <a href={pathFor(lang, 'gallery')} aria-current={page === 'gallery' ? 'page' : undefined}>{t.nav.gallery}</a>
           <button type="button" class="top__nav-btn" data-open-suggest>{t.nav.suggest}</button>
-          <a href={pathFor(lang, 'panel')} aria-current={page === 'panel' ? 'page' : undefined}>{t.nav.panel}</a>
+          <a href={pathFor(lang, 'panel')} class="top__panel-link" hidden data-owner-panel-link aria-current={page === 'panel' ? 'page' : undefined}>{t.nav.panel}</a>
           <a class="top__cta" href="#contact">{t.nav.contact}</a>
         </nav>
         <span class="top__sep" aria-hidden="true"></span>
@@ -72,6 +79,8 @@ const alt = other(lang);
     <SuggestionModal lang={lang} />
     <script>
       import '../scripts/motion.ts';
+      import { verifyOwnerAccess } from '../scripts/owner';
+      verifyOwnerAccess();
     </script>
   </body>
 </html>
@@ -153,6 +162,12 @@ const alt = other(lang);
   .top__nav-btn:hover {
     color: var(--text);
     background: rgba(242, 237, 228, 0.1);
+  }
+  .top__panel-link[hidden] {
+    display: none !important;
+  }
+  :global(html.is-owner-device) .top__panel-link[hidden] {
+    display: inline-block !important;
   }
   .top__nav a[aria-current='page'] {
     background: rgba(242, 237, 228, 0.14);

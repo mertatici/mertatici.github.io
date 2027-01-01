@@ -76,8 +76,20 @@ function doPost(e) {
       <h1 class="h-lg">{t.title}</h1>
       <p class="panel-lead">{t.subtitle}</p>
 
+      <!-- IP / Device Blocked Notice (shown to non-owner IPs) -->
+      <div class="panel-blocked" hidden data-panel-blocked>
+        <div class="panel-card">
+          <h2 class="h-md serif">{lang === 'tr' ? 'Erişim Kısıtlı' : 'Restricted Access'}</h2>
+          <p class="panel-card__sub">
+            {lang === 'tr'
+              ? 'Bu yönetim paneli yalnızca site sahibinin kayıtlı bilgisayarına ve IP adresine açıktır.'
+              : 'This panel is restricted exclusively to the site owner’s registered computer and IP address.'}
+          </p>
+        </div>
+      </div>
+
       <!-- Auth Gate -->
-      <div class="panel-auth" data-panel-auth>
+      <div class="panel-auth" hidden data-panel-auth>
         <div class="panel-card">
           <h2 class="h-md serif" data-auth-heading>{t.loginTitle}</h2>
           <p class="panel-card__sub" data-auth-desc>{t.loginDesc}</p>
@@ -173,8 +185,8 @@ function doPost(e) {
   .panel-sec { padding-top: clamp(7rem, 14vw, 9.5rem); min-height: 76vh; }
   .panel-lead { color: var(--muted); max-width: 44rem; margin-top: 0.85rem; }
 
-  .panel-auth { margin-top: 2.2rem; max-width: 30rem; }
-  .panel-auth[hidden], .panel-dash[hidden], .sug-empty[hidden], .auth-err[hidden], .cloud-saved[hidden] { display: none; }
+  .panel-auth, .panel-blocked { margin-top: 2.2rem; max-width: 30rem; }
+  .panel-blocked[hidden], .panel-auth[hidden], .panel-dash[hidden], .sug-empty[hidden], .auth-err[hidden], .cloud-saved[hidden] { display: none; }
   .panel-card {
     background: var(--bg-2);
     border: 1px solid var(--line);
@@ -434,10 +446,12 @@ function doPost(e) {
     removeSuggestion,
     type SuggestionItem,
   } from '../scripts/suggestions';
+  import { verifyOwnerAccess, markAsOwnerDevice } from '../scripts/owner';
 
   const root = document.querySelector<HTMLElement>('[data-panel-root]');
   if (root) {
     const lang = root.dataset.lang || 'tr';
+    const blockedBox = root.querySelector<HTMLElement>('[data-panel-blocked]')!;
     const authBox = root.querySelector<HTMLElement>('[data-panel-auth]')!;
     const authHeading = root.querySelector<HTMLElement>('[data-auth-heading]')!;
     const authDesc = root.querySelector<HTMLElement>('[data-auth-desc]')!;
@@ -585,11 +599,32 @@ function doPost(e) {
       }
       currentPassword = pw;
       allItems = res.items;
+      markAsOwnerDevice();
+      blockedBox.hidden = true;
       authBox.hidden = true;
       dashBox.hidden = false;
       renderItems();
       return true;
     };
+
+    // Gate panel visibility strictly to owner's IP / registered computer
+    (async () => {
+      const allowed = await verifyOwnerAccess();
+      if (!allowed) {
+        authBox.hidden = true;
+        dashBox.hidden = true;
+        blockedBox.hidden = false;
+        return;
+      }
+      blockedBox.hidden = true;
+      const savedPw = getSavedSessionPassword();
+      if (savedPw) {
+        const ok = await unlockWithPassword(savedPw);
+        if (!ok) authBox.hidden = false;
+      } else {
+        authBox.hidden = false;
+      }
+    })();
 
     authForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -600,12 +635,6 @@ function doPost(e) {
       authBtn.disabled = false;
       authPass.value = '';
     });
-
-    // Auto-restore active tab session if unlocked in this browser tab
-    const savedPw = getSavedSessionPassword();
-    if (savedPw) {
-      unlockWithPassword(savedPw);
-    }
 
     root.querySelector('[data-dash-refresh]')?.addEventListener('click', async () => {
       if (!currentPassword) return;
